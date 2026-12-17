@@ -22,7 +22,7 @@ st.markdown(
 )
 
 st.title("⭐ Duelo de Setinhas — Dueto Cartoon")
-st.caption("Cante em dueto por **1:50** com **melodia contínua, batida e efeitos sonoros** contra personagens inspirados em **Bob Esponja**, **Tom e Jerry** e **O Incrível Mundo de Gumball**! Controle o personagem da **direita** com as **setinhas do teclado** (⬅ ⬇ ⬆ ➡). Acerto perfeito = **100 pontos**.")
+st.caption("Cante em dueto por **1:50** com **toquinhos musicais**, batida, **double notes** e **sequências rápidas** contra personagens inspirados em **Bob Esponja**, **Tom e Jerry** e **O Incrível Mundo de Gumball**! Controle o personagem da **direita** com as **setinhas do teclado** (⬅ ⬇ ⬆ ➡). Acerto perfeito = **100 pontos**.")
 
 GAME_HTML = """<!DOCTYPE html>
 <html lang="pt-BR">
@@ -299,18 +299,22 @@ GAME_HTML = """<!DOCTYPE html>
         </div>
 
         <div class="field-group">
-          <label for="speedSelect">Velocidade:</label>
+          <label for="speedSelect">Dificuldade:</label>
           <select id="speedSelect">
             <option value="easy">Fácil</option>
             <option value="medium">Médio</option>
-            <option value="hard">Difícil</option>
+            <option value="hard">Difícil (Double Notes + Sequências)</option>
           </select>
         </div>
 
         <div class="field-group">
-          <label for="songSelect">Música jogável:</label>
+          <label for="songSelect">Toquinho musical:</label>
           <select id="songSelect">
-            <option value="twinkle">Brilha, Brilha Estrelinha (Melodia + Batida 1:50)</option>
+            <option value="twinkle">Toquinho 1 — Brilha, Brilha Estrelinha</option>
+            <option value="happy">Toquinho 2 — Parabéns pra Você</option>
+            <option value="gato">Toquinho 3 — Atirei o Pau no Gato</option>
+            <option value="ciranda">Toquinho 4 — Ciranda, Cirandinha</option>
+            <option value="ode">Toquinho 5 — Ode à Alegria</option>
           </select>
         </div>
       </div>
@@ -356,6 +360,7 @@ GAME_HTML = """<!DOCTYPE html>
   const startMenu = document.getElementById("startMenu");
   const opponentSelect = document.getElementById("opponentSelect");
   const speedSelect = document.getElementById("speedSelect");
+  const songSelect = document.getElementById("songSelect");
   const startBtn = document.getElementById("startBtn");
 
   const endOverlay = document.getElementById("endOverlay");
@@ -374,14 +379,14 @@ GAME_HTML = """<!DOCTYPE html>
   const COLORS = { left: "#ff5ca8", down: "#38bdf8", up: "#4ade80", right: "#facc15" };
 
   const TARGET_Y = 82;
-  const HIT_TOLERANCE = 42;
-  const PERFECT_TOLERANCE = 18;
+  const HIT_TOLERANCE = 40;
+  const PERFECT_TOLERANCE = 17;
   const SONG_DURATION_MS = 110000;
 
   const SPEED_CONFIG = {
-    easy: { label: "Fácil", speedPxPerSec: 165, stepMs: 1100, beatMs: 550 },
-    medium: { label: "Médio", speedPxPerSec: 235, stepMs: 820, beatMs: 410 },
-    hard: { label: "Difícil", speedPxPerSec: 320, stepMs: 580, beatMs: 290 }
+    easy: { label: "Fácil", speedPxPerSec: 215, stepMs: 820, beatMs: 410 },
+    medium: { label: "Médio", speedPxPerSec: 300, stepMs: 560, beatMs: 280 },
+    hard: { label: "Difícil", speedPxPerSec: 410, stepMs: 360, beatMs: 180 }
   };
 
   const OPPONENT_NAMES = {
@@ -390,69 +395,119 @@ GAME_HTML = """<!DOCTYPE html>
     gumball: "GUMBALL"
   };
 
-  const MELODY_NOTES = [
-    261.63, 261.63, 392.00, 392.00, 440.00, 440.00, 392.00,
-    349.23, 349.23, 329.63, 329.63, 293.66, 293.66, 261.63,
-    392.00, 392.00, 349.23, 349.23, 329.63, 329.63, 293.66,
-    392.00, 392.00, 349.23, 349.23, 329.63, 329.63, 293.66,
-    261.63, 261.63, 392.00, 392.00, 440.00, 440.00, 392.00,
-    349.23, 349.23, 329.63, 329.63, 293.66, 293.66, 261.63
+  const TOQUINHOS = {
+    twinkle: [
+      { lane: "left", freq: 261.63 },
+      { lane: "left", freq: 261.63 },
+      { lane: "right", freq: 392.00 },
+      { lane: "right", freq: 392.00 },
+      { lane: "up", freq: 440.00 },
+      { lane: "up", freq: 440.00 },
+      { lane: "right", freq: 392.00 }
+    ],
+    happy: [
+      { lane: "down", freq: 261.63 },
+      { lane: "down", freq: 261.63 },
+      { lane: "up", freq: 293.66 },
+      { lane: "down", freq: 261.63 },
+      { lane: "right", freq: 349.23 },
+      { lane: "left", freq: 329.63 }
+    ],
+    gato: [
+      { lane: "right", freq: 392.00 },
+      { lane: "up", freq: 329.63 },
+      { lane: "down", freq: 293.66 },
+      { lane: "left", freq: 261.63 },
+      { lane: "right", freq: 392.00 },
+      { lane: "up", freq: 329.63 },
+      { lane: "right", freq: 392.00 }
+    ],
+    ciranda: [
+      { lane: "left", freq: 261.63 },
+      { lane: "right", freq: 392.00 },
+      { lane: "right", freq: 392.00 },
+      { lane: "right", freq: 392.00 },
+      { lane: "up", freq: 440.00 },
+      { lane: "right", freq: 392.00 },
+      { lane: "down", freq: 349.23 },
+      { lane: "up", freq: 329.63 }
+    ],
+    ode: [
+      { lane: "up", freq: 329.63 },
+      { lane: "up", freq: 329.63 },
+      { lane: "down", freq: 349.23 },
+      { lane: "right", freq: 392.00 },
+      { lane: "right", freq: 392.00 },
+      { lane: "down", freq: 349.23 },
+      { lane: "up", freq: 329.63 },
+      { lane: "left", freq: 293.66 }
+    ]
+  };
+
+  const DOUBLE_COMBOS = [
+    ["left", "right"],
+    ["down", "up"],
+    ["left", "up"],
+    ["down", "right"]
   ];
 
-  const PHRASES = [
-    { lane: "left", freq: 261.63 },
-    { lane: "left", freq: 261.63 },
-    { lane: "right", freq: 392.00 },
-    { lane: "right", freq: 392.00 },
-    { lane: "up", freq: 440.00 },
-    { lane: "up", freq: 440.00 },
-    { lane: "right", freq: 392.00 },
-    { lane: "down", freq: 349.23 },
-    { lane: "down", freq: 349.23 },
-    { lane: "up", freq: 329.63 },
-    { lane: "up", freq: 329.63 },
-    { lane: "down", freq: 293.66 },
-    { lane: "down", freq: 293.66 },
-    { lane: "left", freq: 261.63 }
-  ];
+  const BASS_PATTERN = [130.81, 146.83, 164.81, 196.00];
 
-  const BASS_PATTERN = [130.81, 130.81, 146.83, 196.00];
-
-  function buildDuetSchedule(stepMs) {
+  function buildDuetSchedule(songKey, speedKey, stepMs) {
     const schedule = [];
     const activeEndMs = SONG_DURATION_MS - 3000;
-    let t = 900;
+    const phrase = TOQUINHOS[songKey] || TOQUINHOS.twinkle;
+    let t = 750;
     let phraseIdx = 0;
     let turn = "opponent";
     let turnCounter = 0;
 
     while (t < activeEndMs) {
-      const notesInTurn = 4;
+      const notesInTurn = speedKey === "hard" ? 6 : 4;
       for (let i = 0; i < notesInTurn && t < activeEndMs; i++) {
-        const base = PHRASES[phraseIdx % PHRASES.length];
-        schedule.push({
-          timeMs: t,
-          singer: turn,
-          isTurnStart: i === 0,
-          lane: base.lane,
-          freq: base.freq,
-          y: H + 36,
-          hit: false,
-          missed: false,
-          cpuSang: false,
-          _spawned: false,
-          _announced: false
-        });
+        const base = phrase[phraseIdx % phrase.length];
+        let lanesToSpawn = [base.lane];
+
+        if (speedKey === "hard") {
+          if (i === 2 || i === 5) {
+            const combo = DOUBLE_COMBOS[(phraseIdx + turnCounter) % DOUBLE_COMBOS.length];
+            lanesToSpawn = combo;
+          } else {
+            lanesToSpawn = [LANES[(phraseIdx + i) % LANES.length]];
+          }
+        }
+
+        for (const ln of lanesToSpawn) {
+          schedule.push({
+            timeMs: t,
+            singer: turn,
+            isTurnStart: i === 0,
+            lane: ln,
+            freq: base.freq,
+            y: H + 36,
+            hit: false,
+            missed: false,
+            cpuSang: false,
+            _spawned: false,
+            _announced: false
+          });
+        }
+
         phraseIdx += 1;
-        t += stepMs;
+        if (speedKey === "hard" && i % 2 === 1) {
+          t += Math.round(stepMs * 0.65);
+        } else {
+          t += stepMs;
+        }
       }
+
       turnCounter += 1;
       if (turnCounter % 4 === 0) {
         turn = "player";
       } else {
         turn = turn === "opponent" ? "player" : "opponent";
       }
-      t += Math.round(stepMs * 0.45);
+      t += Math.round(stepMs * 0.35);
     }
     return schedule;
   }
@@ -461,6 +516,7 @@ GAME_HTML = """<!DOCTYPE html>
   let soundEnabled = true;
   let chosenOpponent = "spongebob";
   let chosenSpeedKey = "easy";
+  let chosenSongKey = "twinkle";
   let schedule = [];
   let activeNotes = [];
   let effects = [];
@@ -548,11 +604,11 @@ GAME_HTML = """<!DOCTYPE html>
     osc.type = "triangle";
     osc.frequency.setValueAtTime(freq, t);
     gain.gain.setValueAtTime(0.075, t);
-    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.25);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
     osc.connect(gain);
     gain.connect(ctxAudio.destination);
     osc.start(t);
-    osc.stop(t + 0.26);
+    osc.stop(t + 0.23);
   }
 
   function playBackingMelodyNote(ctxAudio, freq, durSec) {
@@ -584,8 +640,9 @@ GAME_HTML = """<!DOCTYPE html>
   function playMelodyStep(melodyIdx, stepMs) {
     const ac = ensureAudio();
     if (!ac) return;
-    const freq = MELODY_NOTES[melodyIdx % MELODY_NOTES.length];
-    playBackingMelodyNote(ac, freq, Math.max(0.16, (stepMs / 1000) * 0.85));
+    const phrase = TOQUINHOS[chosenSongKey] || TOQUINHOS.twinkle;
+    const freq = phrase[melodyIdx % phrase.length].freq;
+    playBackingMelodyNote(ac, freq, Math.max(0.12, (stepMs / 1000) * 0.85));
   }
 
   function playVoiceNote(freq, isPlayer) {
@@ -615,11 +672,11 @@ GAME_HTML = """<!DOCTYPE html>
       gain.gain.setValueAtTime(0.1, t);
     }
 
-    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.2);
     osc.connect(gain);
     gain.connect(ac.destination);
     osc.start(t);
-    osc.stop(t + 0.23);
+    osc.stop(t + 0.21);
   }
 
   function playTurnAlert() {
@@ -694,9 +751,10 @@ GAME_HTML = """<!DOCTYPE html>
     ensureAudio();
     chosenOpponent = opponentSelect.value;
     chosenSpeedKey = speedSelect.value;
+    chosenSongKey = songSelect.value;
     const cfg = SPEED_CONFIG[chosenSpeedKey];
 
-    schedule = buildDuetSchedule(cfg.stepMs);
+    schedule = buildDuetSchedule(chosenSongKey, chosenSpeedKey, cfg.stepMs);
     activeNotes = [];
     effects = [];
     score = 0;
@@ -827,7 +885,7 @@ GAME_HTML = """<!DOCTYPE html>
 
   function update(now, dtSec) {
     if (gameState !== "playing") return;
-    grooveTime += dtSec * 6.5;
+    grooveTime += dtSec * 7.5;
     elapsedMs = now - songStartTime;
     const cfg = SPEED_CONFIG[chosenSpeedKey];
     const travelTimeMs = ((H - TARGET_Y) / cfg.speedPxPerSec) * 1000;
@@ -838,7 +896,7 @@ GAME_HTML = """<!DOCTYPE html>
       playBeat(beatIdx);
     }
 
-    const melodyStepMs = Math.round(cfg.stepMs * 0.72);
+    const melodyStepMs = Math.max(150, Math.round(cfg.stepMs * 0.72));
     const melodyIdx = Math.floor(elapsedMs / melodyStepMs);
     if (melodyIdx > lastMelodyIndex && elapsedMs < SONG_DURATION_MS - 1000) {
       lastMelodyIndex = melodyIdx;
@@ -846,9 +904,9 @@ GAME_HTML = """<!DOCTYPE html>
     }
 
     for (const item of schedule) {
-      if (item.singer === "player" && item.isTurnStart && !item._announced && elapsedMs >= item.timeMs - 1250) {
+      if (item.singer === "player" && item.isTurnStart && !item._announced && elapsedMs >= item.timeMs - 1150) {
         item._announced = true;
-        yourTurnBanner = 1.25;
+        yourTurnBanner = 1.15;
         playTurnAlert();
       }
 
@@ -864,11 +922,11 @@ GAME_HTML = """<!DOCTYPE html>
     }
 
     if (yourTurnBanner > 0) yourTurnBanner = Math.max(0, yourTurnBanner - dtSec);
-    if (playerPose.anim > 0) playerPose.anim = Math.max(0, playerPose.anim - 4.2 * dtSec);
-    if (playerPose.flash > 0) playerPose.flash = Math.max(0, playerPose.flash - 5.2 * dtSec);
-    if (playerPose.sing > 0) playerPose.sing = Math.max(0, playerPose.sing - 2.6 * dtSec);
-    if (opponentPose.anim > 0) opponentPose.anim = Math.max(0, opponentPose.anim - 3.8 * dtSec);
-    if (opponentPose.sing > 0) opponentPose.sing = Math.max(0, opponentPose.sing - 2.6 * dtSec);
+    if (playerPose.anim > 0) playerPose.anim = Math.max(0, playerPose.anim - 4.8 * dtSec);
+    if (playerPose.flash > 0) playerPose.flash = Math.max(0, playerPose.flash - 5.6 * dtSec);
+    if (playerPose.sing > 0) playerPose.sing = Math.max(0, playerPose.sing - 2.8 * dtSec);
+    if (opponentPose.anim > 0) opponentPose.anim = Math.max(0, opponentPose.anim - 4.4 * dtSec);
+    if (opponentPose.sing > 0) opponentPose.sing = Math.max(0, opponentPose.sing - 2.8 * dtSec);
 
     for (const n of activeNotes) {
       if (!n.hit && !n.missed) {
