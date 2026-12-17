@@ -2,7 +2,7 @@ import streamlit as st
 import streamlit.components.v1 as components
 
 st.set_page_config(
-    page_title="Duelo de Setinhas | Streamlit",
+    page_title="Duelo de Setinhas — Dueto | Streamlit",
     page_icon="⭐",
     layout="centered",
 )
@@ -11,9 +11,9 @@ st.markdown(
     """
     <style>
         .block-container {
-            padding-top: 1.4rem;
+            padding-top: 1.3rem;
             padding-bottom: 1rem;
-            max-width: 780px;
+            max-width: 820px;
         }
         #MainMenu, footer { visibility: hidden; }
     </style>
@@ -21,8 +21,8 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
-st.title("⭐ Duelo de Setinhas")
-st.caption("Controle o personagem da **direita** usando **apenas as setinhas do teclado** (⬅ ⬇ ⬆ ➡). Acerto perfeito = **100 pontos**.")
+st.title("⭐ Duelo de Setinhas — Dueto")
+st.caption("Cante em dueto com o oponente por **1:50**! Controle apenas o personagem da **direita** com as **setinhas do teclado** (⬅ ⬇ ⬆ ➡). Acerto perfeito = **100 pontos**.")
 
 GAME_HTML = """<!DOCTYPE html>
 <html lang="pt-BR">
@@ -34,7 +34,7 @@ GAME_HTML = """<!DOCTYPE html>
     box-sizing: border-box;
     user-select: none;
     -webkit-user-select: none;
-    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    font-family: 'Trebuchet MS', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
   }
 
   body {
@@ -49,16 +49,16 @@ GAME_HTML = """<!DOCTYPE html>
 
   .hud {
     width: 100%;
-    max-width: 660px;
+    max-width: 720px;
     display: flex;
     justify-content: space-between;
     align-items: center;
-    background: #18181b;
-    border: 1px solid #3f3f46;
-    border-radius: 12px;
+    background: #141824;
+    border: 2px solid #2e374d;
+    border-radius: 14px;
     padding: 10px 16px;
     margin-bottom: 10px;
-    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45);
     gap: 8px;
     flex-wrap: wrap;
   }
@@ -72,34 +72,34 @@ GAME_HTML = """<!DOCTYPE html>
   }
 
   .score-badge {
-    background: #09090b;
+    background: #090d16;
     color: #4ade80;
     padding: 4px 12px;
-    border-radius: 8px;
+    border-radius: 9px;
     border: 1px solid #22c55e66;
     font-size: 17px;
-    font-weight: 800;
+    font-weight: 900;
   }
 
   .info-badge {
-    background: #09090b;
+    background: #090d16;
     color: #facc15;
     padding: 4px 10px;
-    border-radius: 8px;
+    border-radius: 9px;
     border: 1px solid #facc1555;
     font-size: 13px;
-    font-weight: 700;
+    font-weight: 800;
   }
 
   .stage {
     position: relative;
     width: 100%;
-    max-width: 660px;
-    height: 500px;
-    border-radius: 14px;
+    max-width: 720px;
+    height: 530px;
+    border-radius: 18px;
     overflow: hidden;
     border: 3px solid #475569;
-    box-shadow: 0 14px 34px rgba(0, 0, 0, 0.55);
+    box-shadow: 0 16px 38px rgba(0, 0, 0, 0.65);
     background: #090d16;
     outline: none;
   }
@@ -110,17 +110,39 @@ GAME_HTML = """<!DOCTYPE html>
     display: block;
   }
 
-  .menu-overlay, .end-overlay {
+  .btn-pause-corner {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    z-index: 8;
+    background: rgba(15, 23, 42, 0.9);
+    color: #f8fafc;
+    border: 2px solid #64748b;
+    border-radius: 10px;
+    padding: 8px 14px;
+    font-size: 14px;
+    font-weight: 800;
+    cursor: pointer;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+    transition: transform 0.1s ease, background 0.12s ease;
+  }
+
+  .btn-pause-corner:hover {
+    background: #1e293b;
+    transform: translateY(-1px);
+  }
+
+  .menu-overlay, .pause-overlay, .end-overlay {
     position: absolute;
     inset: 0;
     background: rgba(9, 13, 22, 0.94);
-    backdrop-filter: blur(5px);
+    backdrop-filter: blur(6px);
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
     text-align: center;
-    padding: 20px;
+    padding: 22px;
     gap: 12px;
     z-index: 10;
   }
@@ -129,15 +151,16 @@ GAME_HTML = """<!DOCTYPE html>
     display: none !important;
   }
 
-  .menu-overlay h2 {
+  .menu-overlay h2, .pause-overlay h2, .end-overlay h2 {
     margin: 0;
-    font-size: 26px;
+    font-size: 28px;
     color: #facc15;
+    text-shadow: 0 2px 10px rgba(250, 204, 21, 0.25);
   }
 
   .menu-grid {
     width: 100%;
-    max-width: 480px;
+    max-width: 490px;
     display: flex;
     flex-direction: column;
     gap: 10px;
@@ -159,25 +182,51 @@ GAME_HTML = """<!DOCTYPE html>
   select {
     background: #1e293b;
     color: #f8fafc;
-    border: 1px solid #475569;
-    border-radius: 8px;
+    border: 2px solid #475569;
+    border-radius: 10px;
     padding: 9px 12px;
     font-size: 15px;
-    font-weight: 600;
+    font-weight: 700;
     cursor: pointer;
+  }
+
+  .pause-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    width: 100%;
+    max-width: 280px;
+    margin-top: 6px;
+  }
+
+  .pause-option-btn {
+    background: #1e293b;
+    color: #f8fafc;
+    border: 2px solid #475569;
+    border-radius: 11px;
+    padding: 11px 18px;
+    font-size: 16px;
+    font-weight: 800;
+    cursor: pointer;
+    transition: transform 0.1s ease, background 0.12s ease;
+  }
+
+  .pause-option-btn:hover {
+    background: #334155;
+    transform: translateY(-1px);
   }
 
   .btn-start, .btn-restart {
     margin-top: 6px;
-    background: linear-gradient(135deg, #22c55e, #16a34a);
+    background: linear-gradient(135deg, #4ade80, #16a34a);
     color: #052e16;
     border: none;
-    border-radius: 10px;
-    padding: 12px 30px;
+    border-radius: 12px;
+    padding: 12px 32px;
     font-size: 17px;
-    font-weight: 800;
+    font-weight: 900;
     cursor: pointer;
-    box-shadow: 0 6px 18px rgba(34, 197, 94, 0.35);
+    box-shadow: 0 6px 18px rgba(34, 197, 94, 0.38);
     transition: transform 0.12s ease, filter 0.12s ease;
   }
 
@@ -186,14 +235,8 @@ GAME_HTML = """<!DOCTYPE html>
     filter: brightness(1.08);
   }
 
-  .end-overlay h2 {
-    margin: 0;
-    font-size: 30px;
-    color: #facc15;
-  }
-
   .final-score {
-    font-size: 42px;
+    font-size: 44px;
     font-weight: 900;
     color: #4ade80;
     margin: 4px 0;
@@ -208,32 +251,33 @@ GAME_HTML = """<!DOCTYPE html>
       <span id="score" class="score-badge">0</span>
     </div>
     <div class="hud-item">
-      <span>Oponente:</span>
-      <span id="hudOpponent" class="info-badge">-</span>
+      <span>Tempo:</span>
+      <span id="hudTime" class="info-badge">0:00 / 1:50</span>
     </div>
     <div class="hud-item">
-      <span>Velocidade:</span>
+      <span>Vez:</span>
+      <span id="hudTurn" class="info-badge">Dueto</span>
+    </div>
+    <div class="hud-item">
+      <span>Vel:</span>
       <span id="hudSpeed" class="info-badge">-</span>
-    </div>
-    <div class="hud-item">
-      <span>Progresso:</span>
-      <span id="hudProgress" class="info-badge">0/0</span>
     </div>
   </div>
 
   <div id="stageBox" class="stage" tabindex="0">
-    <canvas id="gameCanvas" width="660" height="500"></canvas>
+    <canvas id="gameCanvas" width="720" height="530"></canvas>
 
-    <!-- Menu antes do jogo iniciar -->
+    <button id="pauseBtn" class="btn-pause-corner hidden" type="button">⏸ Pausar</button>
+
     <div id="startMenu" class="menu-overlay">
-      <h2>Menu do Duelo</h2>
+      <h2>🎤 Dueto Musical — 1:50</h2>
       <div class="menu-grid">
         <div class="field-group">
           <label for="opponentSelect">Escolha o oponente (apenas você joga à direita com as setinhas):</label>
           <select id="opponentSelect">
-            <option value="zombie">Zumbi Raver (Oponente CPU)</option>
-            <option value="robot">Robô Beat (Oponente CPU)</option>
-            <option value="ghost">Fantasma DJ (Oponente CPU)</option>
+            <option value="zombie">Zumbi Pop-Punk (Cenário Cemitério Neon)</option>
+            <option value="robot">Robô Cyber-Star (Cenário Futurista)</option>
+            <option value="ghost">Fantasma Gala (Cenário Mansão Lunar)</option>
           </select>
         </div>
 
@@ -249,21 +293,29 @@ GAME_HTML = """<!DOCTYPE html>
         <div class="field-group">
           <label for="songSelect">Música jogável:</label>
           <select id="songSelect">
-            <option value="twinkle">Brilha, Brilha Estrelinha</option>
+            <option value="twinkle">Brilha, Brilha Estrelinha (Dueto 1:50)</option>
           </select>
         </div>
       </div>
 
-      <button id="startBtn" class="btn-start" type="button">Iniciar Jogo</button>
+      <button id="startBtn" class="btn-start" type="button">Iniciar Dueto</button>
     </div>
 
-    <!-- Tela final com pontuação total -->
+    <div id="pauseOverlay" class="pause-overlay hidden">
+      <h2>Jogo Pausado</h2>
+      <div class="pause-actions">
+        <button id="resumeBtn" class="pause-option-btn" type="button">Continuar</button>
+        <button id="chooseOpponentBtn" class="pause-option-btn" type="button">Escolher oponentes</button>
+        <button id="pauseRestartBtn" class="pause-option-btn" type="button">Reiniciar</button>
+      </div>
+    </div>
+
     <div id="endOverlay" class="end-overlay hidden">
-      <h2>Música Finalizada!</h2>
+      <h2>Dueto Concluído! (1:50)</h2>
       <p>Pontuação final do jogador</p>
       <div id="finalScore" class="final-score">0 pts</div>
       <p id="endStats" style="color:#cbd5e1;font-size:15px;"></p>
-      <button id="restartBtn" class="btn-restart" type="button">Voltar ao Menu / Jogar Novamente</button>
+      <button id="restartBtn" class="btn-restart" type="button">Voltar ao Menu</button>
     </div>
   </div>
 
@@ -273,14 +325,19 @@ GAME_HTML = """<!DOCTYPE html>
   const ctx = canvas.getContext("2d");
 
   const scoreEl = document.getElementById("score");
-  const hudOpponentEl = document.getElementById("hudOpponent");
+  const hudTimeEl = document.getElementById("hudTime");
+  const hudTurnEl = document.getElementById("hudTurn");
   const hudSpeedEl = document.getElementById("hudSpeed");
-  const hudProgressEl = document.getElementById("hudProgress");
+
+  const pauseBtn = document.getElementById("pauseBtn");
+  const pauseOverlay = document.getElementById("pauseOverlay");
+  const resumeBtn = document.getElementById("resumeBtn");
+  const chooseOpponentBtn = document.getElementById("chooseOpponentBtn");
+  const pauseRestartBtn = document.getElementById("pauseRestartBtn");
 
   const startMenu = document.getElementById("startMenu");
   const opponentSelect = document.getElementById("opponentSelect");
   const speedSelect = document.getElementById("speedSelect");
-  const songSelect = document.getElementById("songSelect");
   const startBtn = document.getElementById("startBtn");
 
   const endOverlay = document.getElementById("endOverlay");
@@ -291,79 +348,108 @@ GAME_HTML = """<!DOCTYPE html>
   const W = canvas.width;
   const H = canvas.height;
 
-  // Pista das setinhas fica no centro; oponente na esquerda (CPU) e jogador na direita (setinhas)
-  const TRACK_X = 210;
-  const TRACK_W = 240;
+  const TRACK_X = 230;
+  const TRACK_W = 260;
   const LANES = ["left", "down", "up", "right"];
   const LANE_W = TRACK_W / 4;
   const ANGLES = { left: Math.PI, down: Math.PI / 2, up: -Math.PI / 2, right: 0 };
-  const COLORS = { left: "#f472b6", down: "#38bdf8", up: "#4ade80", right: "#facc15" };
-  const HIT_Y = H - 76;
+  const COLORS = { left: "#ff5ca8", down: "#38bdf8", up: "#4ade80", right: "#facc15" };
+
+  const TARGET_Y = 82;
   const HIT_TOLERANCE = 42;
-  const PERFECT_TOLERANCE = 16;
+  const PERFECT_TOLERANCE = 18;
+  const SONG_DURATION_MS = 110000;
 
   const SPEED_CONFIG = {
-    easy: { label: "Fácil", speed: 2.3, intervalMs: 920 },
-    medium: { label: "Médio", speed: 3.4, intervalMs: 680 },
-    hard: { label: "Difícil", speed: 4.8, intervalMs: 470 }
+    easy: { label: "Fácil", speedPxPerSec: 165, stepMs: 1100 },
+    medium: { label: "Médio", speedPxPerSec: 235, stepMs: 820 },
+    hard: { label: "Difícil", speedPxPerSec: 320, stepMs: 580 }
   };
 
-  const OPPONENT_LABELS = {
-    zombie: "Zumbi Raver",
-    robot: "Robô Beat",
-    ghost: "Fantasma DJ"
-  };
-
-  // Melodia completa de "Brilha, Brilha Estrelinha" (frequências em Hz + direção da seta)
-  const TWINKLE_CHART = [
-    { lane: "left", freq: 261.63 },  // Dó
-    { lane: "left", freq: 261.63 },  // Dó
-    { lane: "right", freq: 392.00 }, // Sol
-    { lane: "right", freq: 392.00 }, // Sol
-    { lane: "up", freq: 440.00 },    // Lá
-    { lane: "up", freq: 440.00 },    // Lá
-    { lane: "right", freq: 392.00 }, // Sol
-    { lane: "down", freq: 349.23 },  // Fá
-    { lane: "down", freq: 349.23 },  // Fá
-    { lane: "up", freq: 329.63 },    // Mi
-    { lane: "up", freq: 329.63 },    // Mi
-    { lane: "down", freq: 293.66 },  // Ré
-    { lane: "down", freq: 293.66 },  // Ré
-    { lane: "left", freq: 261.63 },  // Dó
-    { lane: "right", freq: 392.00 }, // Sol
-    { lane: "right", freq: 392.00 }, // Sol
-    { lane: "down", freq: 349.23 },  // Fá
-    { lane: "down", freq: 349.23 },  // Fá
-    { lane: "up", freq: 329.63 },    // Mi
-    { lane: "up", freq: 329.63 },    // Mi
-    { lane: "down", freq: 293.66 },  // Ré
-    { lane: "right", freq: 392.00 }, // Sol
-    { lane: "right", freq: 392.00 }, // Sol
-    { lane: "down", freq: 349.23 },  // Fá
-    { lane: "down", freq: 349.23 },  // Fá
-    { lane: "up", freq: 329.63 },    // Mi
-    { lane: "up", freq: 329.63 },    // Mi
-    { lane: "down", freq: 293.66 }   // Ré
+  const PHRASES = [
+    { lane: "left", freq: 261.63 },
+    { lane: "left", freq: 261.63 },
+    { lane: "right", freq: 392.00 },
+    { lane: "right", freq: 392.00 },
+    { lane: "up", freq: 440.00 },
+    { lane: "up", freq: 440.00 },
+    { lane: "right", freq: 392.00 },
+    { lane: "down", freq: 349.23 },
+    { lane: "down", freq: 349.23 },
+    { lane: "up", freq: 329.63 },
+    { lane: "up", freq: 329.63 },
+    { lane: "down", freq: 293.66 },
+    { lane: "down", freq: 293.66 },
+    { lane: "left", freq: 261.63 }
   ];
 
-  let gameState = "menu"; // "menu" | "playing" | "ended"
+  function buildDuetSchedule(stepMs) {
+    const schedule = [];
+    const activeEndMs = SONG_DURATION_MS - 3000;
+    let t = 900;
+    let phraseIdx = 0;
+    let turn = "opponent";
+    let turnCounter = 0;
+
+    while (t < activeEndMs) {
+      const notesInTurn = 4;
+      for (let i = 0; i < notesInTurn && t < activeEndMs; i++) {
+        const base = PHRASES[phraseIdx % PHRASES.length];
+        schedule.push({
+          timeMs: t,
+          singer: turn,
+          lane: base.lane,
+          freq: base.freq,
+          y: H + 36,
+          hit: false,
+          missed: false,
+          cpuSang: false,
+          _spawned: false
+        });
+        phraseIdx += 1;
+        t += stepMs;
+      }
+      turnCounter += 1;
+      if (turnCounter % 4 === 0) {
+        turn = "player";
+      } else {
+        turn = turn === "opponent" ? "player" : "opponent";
+      }
+      t += Math.round(stepMs * 0.45);
+    }
+    return schedule;
+  }
+
+  let gameState = "menu"; // "menu" | "playing" | "paused" | "ended"
   let chosenOpponent = "zombie";
   let chosenSpeedKey = "easy";
-  let notes = [];
+  let schedule = [];
+  let activeNotes = [];
   let effects = [];
-  let spawnIndex = 0;
-  let lastSpawnTime = 0;
+  let songStartTime = 0;
+  let pauseStartedAt = 0;
+  let elapsedMs = 0;
   let lastFrameTime = 0;
+
   let score = 0;
   let perfectHits = 0;
   let goodHits = 0;
   let missedNotes = 0;
-  let playerPose = { lane: "down", bounce: 0, flash: 0 };
-  let opponentPose = { lane: "up", bounce: 0 };
+
+  let playerPose = { lane: "down", bounce: 0, flash: 0, sing: 0 };
+  let opponentPose = { lane: "up", bounce: 0, sing: 0 };
+  let currentTurnLabel = "Dueto";
   let animId = null;
   let audioCtx = null;
 
-  function playTone(freq) {
+  function formatClock(ms) {
+    const totalSec = Math.max(0, Math.min(110, Math.floor(ms / 1000)));
+    const mins = Math.floor(totalSec / 60);
+    const secs = totalSec % 60;
+    return `${mins}:${secs < 10 ? "0" : ""}${secs}`;
+  }
+
+  function playTone(freq, isPlayer) {
     try {
       if (!audioCtx) {
         const AudioContextClass = window.AudioContext || window.webkitAudioContext;
@@ -374,9 +460,9 @@ GAME_HTML = """<!DOCTYPE html>
 
       const osc = audioCtx.createOscillator();
       const gain = audioCtx.createGain();
-      osc.type = "triangle";
+      osc.type = isPlayer ? "triangle" : "sine";
       osc.frequency.value = freq;
-      gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+      gain.gain.setValueAtTime(isPlayer ? 0.085 : 0.055, audioCtx.currentTime);
       gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.18);
       osc.connect(gain);
       gain.connect(audioCtx.destination);
@@ -387,34 +473,61 @@ GAME_HTML = """<!DOCTYPE html>
 
   function updateHUD() {
     scoreEl.textContent = score;
-    hudOpponentEl.textContent = OPPONENT_LABELS[chosenOpponent] || "-";
+    hudTimeEl.textContent = `${formatClock(elapsedMs)} / 1:50`;
+    hudTurnEl.textContent = currentTurnLabel;
     hudSpeedEl.textContent = SPEED_CONFIG[chosenSpeedKey]?.label || "-";
-    const handled = perfectHits + goodHits + missedNotes;
-    hudProgressEl.textContent = `${handled}/${TWINKLE_CHART.length}`;
   }
 
   function startGame() {
     if (animId) cancelAnimationFrame(animId);
     chosenOpponent = opponentSelect.value;
     chosenSpeedKey = speedSelect.value;
-    notes = [];
+    const cfg = SPEED_CONFIG[chosenSpeedKey];
+
+    schedule = buildDuetSchedule(cfg.stepMs);
+    activeNotes = [];
     effects = [];
-    spawnIndex = 0;
     score = 0;
     perfectHits = 0;
     goodHits = 0;
     missedNotes = 0;
-    playerPose = { lane: "down", bounce: 0, flash: 0 };
-    opponentPose = { lane: "up", bounce: 0 };
+    elapsedMs = 0;
+    pauseStartedAt = 0;
+    currentTurnLabel = "Vez do Oponente";
+    playerPose = { lane: "down", bounce: 0, flash: 0, sing: 0 };
+    opponentPose = { lane: "up", bounce: 0, sing: 0 };
 
     gameState = "playing";
     startMenu.classList.add("hidden");
+    pauseOverlay.classList.add("hidden");
     endOverlay.classList.add("hidden");
+    pauseBtn.classList.remove("hidden");
     updateHUD();
 
-    lastFrameTime = performance.now();
-    lastSpawnTime = lastFrameTime - SPEED_CONFIG[chosenSpeedKey].intervalMs + 250;
+    const now = performance.now();
+    songStartTime = now;
+    lastFrameTime = now;
 
+    try { stageBox.focus({ preventScroll: true }); } catch (e) { stageBox.focus(); }
+    animId = requestAnimationFrame(loop);
+  }
+
+  function pauseGame() {
+    if (gameState !== "playing") return;
+    gameState = "paused";
+    pauseStartedAt = performance.now();
+    if (animId) cancelAnimationFrame(animId);
+    pauseOverlay.classList.remove("hidden");
+    draw();
+  }
+
+  function resumeGame() {
+    if (gameState !== "paused") return;
+    const now = performance.now();
+    songStartTime += now - pauseStartedAt;
+    lastFrameTime = now;
+    gameState = "playing";
+    pauseOverlay.classList.add("hidden");
     try { stageBox.focus({ preventScroll: true }); } catch (e) { stageBox.focus(); }
     animId = requestAnimationFrame(loop);
   }
@@ -422,46 +535,36 @@ GAME_HTML = """<!DOCTYPE html>
   function returnToMenu() {
     if (animId) cancelAnimationFrame(animId);
     gameState = "menu";
+    pauseOverlay.classList.add("hidden");
     endOverlay.classList.add("hidden");
+    pauseBtn.classList.add("hidden");
     startMenu.classList.remove("hidden");
     draw();
   }
 
   function finishSong() {
     gameState = "ended";
+    elapsedMs = SONG_DURATION_MS;
+    currentTurnLabel = "Fim (1:50)";
+    pauseBtn.classList.add("hidden");
     updateHUD();
     finalScoreEl.textContent = `${score} ${score === 1 ? "ponto" : "pontos"}`;
     endStatsEl.textContent = `Perfeitos: ${perfectHits} (+${perfectHits * 100}) | Bons: ${goodHits} | Perdidos: ${missedNotes}`;
     endOverlay.classList.remove("hidden");
   }
 
-  function spawnNextNote() {
-    if (spawnIndex >= TWINKLE_CHART.length) return;
-    const item = TWINKLE_CHART[spawnIndex];
-    const laneIdx = LANES.indexOf(item.lane);
-    notes.push({
-      lane: item.lane,
-      freq: item.freq,
-      x: TRACK_X + laneIdx * LANE_W + LANE_W / 2,
-      y: -30,
-      hit: false,
-      missed: false
-    });
-    spawnIndex += 1;
-  }
-
-  // Jogador controla EXCLUSIVAMENTE o personagem da direita com as setinhas do teclado
   function handlePlayerArrow(lane) {
     if (gameState !== "playing") return;
     playerPose.lane = lane;
     playerPose.bounce = 1;
     playerPose.flash = 1;
+    playerPose.sing = 1;
 
     let bestNote = null;
     let bestDist = Infinity;
-    for (const n of notes) {
-      if (!n.hit && !n.missed && n.lane === lane) {
-        const dist = Math.abs(n.y - HIT_Y);
+    for (const n of activeNotes) {
+      if (!n.hit && !n.missed && n.singer === "player" && n.lane === lane) {
+        const dist = Math.abs(n.y - TARGET_Y);
         if (dist <= HIT_TOLERANCE && dist < bestDist) {
           bestDist = dist;
           bestNote = n;
@@ -471,22 +574,22 @@ GAME_HTML = """<!DOCTYPE html>
 
     if (bestNote) {
       bestNote.hit = true;
-      playTone(bestNote.freq);
+      playTone(bestNote.freq, true);
       if (bestDist <= PERFECT_TOLERANCE) {
         score += 100;
         perfectHits += 1;
-        effects.push({ x: bestNote.x, y: HIT_Y - 18, text: "PERFEITO! +100", color: "#4ade80", alpha: 1 });
+        effects.push({ x: bestNote.x, y: TARGET_Y + 28, text: "PERFEITO! +100", color: "#4ade80", alpha: 1 });
       } else {
         score += 50;
         goodHits += 1;
-        effects.push({ x: bestNote.x, y: HIT_Y - 18, text: "BOA! +50", color: "#facc15", alpha: 1 });
+        effects.push({ x: bestNote.x, y: TARGET_Y + 28, text: "BOA! +50", color: "#facc15", alpha: 1 });
       }
       updateHUD();
     } else {
       effects.push({
         x: TRACK_X + LANES.indexOf(lane) * LANE_W + LANE_W / 2,
-        y: HIT_Y - 14,
-        text: "CEDO/FORA",
+        y: TARGET_Y + 24,
+        text: "FORA DO TEMPO",
         color: "#f87171",
         alpha: 0.9
       });
@@ -496,7 +599,7 @@ GAME_HTML = """<!DOCTYPE html>
   window.addEventListener("keydown", (e) => {
     if (["ArrowLeft", "ArrowDown", "ArrowUp", "ArrowRight"].includes(e.key)) {
       e.preventDefault();
-      if (e.repeat) return;
+      if (e.repeat || gameState !== "playing") return;
       if (e.key === "ArrowLeft") handlePlayerArrow("left");
       else if (e.key === "ArrowDown") handlePlayerArrow("down");
       else if (e.key === "ArrowUp") handlePlayerArrow("up");
@@ -504,45 +607,67 @@ GAME_HTML = """<!DOCTYPE html>
     }
   }, { passive: false });
 
-  function update(now, dtFactor) {
+  function update(now, dtSec) {
     if (gameState !== "playing") return;
+    elapsedMs = now - songStartTime;
     const cfg = SPEED_CONFIG[chosenSpeedKey];
+    const travelTimeMs = ((H - TARGET_Y) / cfg.speedPxPerSec) * 1000;
 
-    if (spawnIndex < TWINKLE_CHART.length && now - lastSpawnTime >= cfg.intervalMs) {
-      spawnNextNote();
-      lastSpawnTime = now;
+    for (const item of schedule) {
+      if (!item._spawned && elapsedMs >= item.timeMs - travelTimeMs) {
+        item._spawned = true;
+        const laneIdx = LANES.indexOf(item.lane);
+        activeNotes.push({
+          ...item,
+          x: TRACK_X + laneIdx * LANE_W + LANE_W / 2,
+          y: H + 32
+        });
+      }
     }
 
-    if (playerPose.bounce > 0) playerPose.bounce = Math.max(0, playerPose.bounce - 0.08 * dtFactor);
-    if (playerPose.flash > 0) playerPose.flash = Math.max(0, playerPose.flash - 0.09 * dtFactor);
-    if (opponentPose.bounce > 0) opponentPose.bounce = Math.max(0, opponentPose.bounce - 0.06 * dtFactor);
+    if (playerPose.bounce > 0) playerPose.bounce = Math.max(0, playerPose.bounce - 4.8 * dtSec);
+    if (playerPose.flash > 0) playerPose.flash = Math.max(0, playerPose.flash - 5.2 * dtSec);
+    if (playerPose.sing > 0) playerPose.sing = Math.max(0, playerPose.sing - 2.6 * dtSec);
+    if (opponentPose.bounce > 0) opponentPose.bounce = Math.max(0, opponentPose.bounce - 4.2 * dtSec);
+    if (opponentPose.sing > 0) opponentPose.sing = Math.max(0, opponentPose.sing - 2.6 * dtSec);
 
-    for (const n of notes) {
+    for (const n of activeNotes) {
       if (!n.hit && !n.missed) {
-        n.y += cfg.speed * dtFactor;
-        // Oponente CPU dança no ritmo quando a nota passa pela zona
-        if (Math.abs(n.y - HIT_Y) < cfg.speed * 1.5) {
-          opponentPose.lane = n.lane;
-          opponentPose.bounce = 1;
-        }
-        if (n.y > HIT_Y + HIT_TOLERANCE + 10) {
-          n.missed = true;
-          missedNotes += 1;
-          effects.push({ x: n.x, y: HIT_Y - 14, text: "PERDEU", color: "#f87171", alpha: 1 });
-          updateHUD();
+        n.y -= cfg.speedPxPerSec * dtSec;
+
+        if (n.singer === "opponent") {
+          currentTurnLabel = "Vez do Oponente";
+          if (!n.cpuSang && n.y <= TARGET_Y + 6) {
+            n.cpuSang = true;
+            n.hit = true;
+            opponentPose.lane = n.lane;
+            opponentPose.bounce = 1;
+            opponentPose.sing = 1;
+            playTone(n.freq, false);
+            effects.push({ x: n.x, y: TARGET_Y + 26, text: "♪", color: "#c084fc", alpha: 1 });
+          }
+        } else {
+          currentTurnLabel = "Sua Vez (Direita)";
+          if (n.y < TARGET_Y - HIT_TOLERANCE - 10) {
+            n.missed = true;
+            missedNotes += 1;
+            effects.push({ x: n.x, y: TARGET_Y + 26, text: "PERDEU", color: "#f87171", alpha: 1 });
+          }
         }
       }
     }
 
-    notes = notes.filter((n) => !n.hit && !(n.missed && n.y > H + 40));
+    activeNotes = activeNotes.filter((n) => !n.hit && !(n.missed && n.y < -45));
 
     for (const fx of effects) {
-      fx.y -= 1.0 * dtFactor;
-      fx.alpha -= 0.024 * dtFactor;
+      fx.y -= 42 * dtSec;
+      fx.alpha -= 1.45 * dtSec;
     }
     effects = effects.filter((fx) => fx.alpha > 0);
 
-    if (spawnIndex >= TWINKLE_CHART.length && notes.length === 0) {
+    updateHUD();
+
+    if (elapsedMs >= SONG_DURATION_MS) {
       finishSong();
     }
   }
@@ -572,119 +697,328 @@ GAME_HTML = """<!DOCTYPE html>
     ctx.restore();
   }
 
-  // Personagem da esquerda: Oponente CPU (não controlado pelo jogador)
-  function drawOpponent(x, y) {
-    const hop = Math.sin(opponentPose.bounce * Math.PI) * 10;
-    ctx.save();
-    ctx.translate(x, y - hop);
+  function drawOpponentBackground() {
+    if (chosenOpponent === "robot") {
+      const grad = ctx.createLinearGradient(0, 0, 0, H);
+      grad.addColorStop(0, "#051024");
+      grad.addColorStop(1, "#0f294a");
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, W, H);
 
-    ctx.fillStyle = "rgba(0,0,0,0.45)";
-    ctx.beginPath();
-    ctx.ellipse(0, 26 + hop, 20, 6, 0, 0, Math.PI * 2);
-    ctx.fill();
+      ctx.strokeStyle = "rgba(56, 189, 248, 0.16)";
+      ctx.lineWidth = 1.5;
+      for (let x = 0; x <= W; x += 48) {
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, H);
+        ctx.stroke();
+      }
+      for (let y = 0; y <= H; y += 48) {
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(W, y);
+        ctx.stroke();
+      }
 
-    if (chosenOpponent === "zombie") {
-      ctx.fillStyle = "#4d7c0f";
+      ctx.fillStyle = "rgba(56, 189, 248, 0.08)";
       ctx.beginPath();
-      ctx.roundRect(-14, -12, 28, 26, 6);
-      ctx.fill();
-      ctx.fillStyle = "#a3e635";
-      ctx.beginPath();
-      ctx.arc(0, -24, 13, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = "#ef4444";
-      ctx.beginPath();
-      ctx.arc(-4, -25, 2.5, 0, Math.PI * 2);
-      ctx.arc(5, -25, 2.5, 0, Math.PI * 2);
-      ctx.fill();
-    } else if (chosenOpponent === "robot") {
-      ctx.fillStyle = "#475569";
-      ctx.beginPath();
-      ctx.roundRect(-15, -12, 30, 26, 5);
-      ctx.fill();
-      ctx.fillStyle = "#94a3b8";
-      ctx.beginPath();
-      ctx.roundRect(-13, -36, 26, 22, 5);
-      ctx.fill();
-      ctx.fillStyle = "#38bdf8";
-      ctx.fillRect(-8, -28, 6, 5);
-      ctx.fillRect(2, -28, 6, 5);
-    } else {
-      ctx.fillStyle = "rgba(192, 132, 252, 0.72)";
-      ctx.beginPath();
-      ctx.arc(0, -14, 20, Math.PI, 0);
-      ctx.lineTo(20, 18);
-      ctx.lineTo(8, 12);
-      ctx.lineTo(0, 18);
-      ctx.lineTo(-8, 12);
-      ctx.lineTo(-20, 18);
+      ctx.moveTo(115, 0);
+      ctx.lineTo(25, H);
+      ctx.lineTo(205, H);
       ctx.closePath();
       ctx.fill();
-      ctx.fillStyle = "#0f172a";
+    } else if (chosenOpponent === "ghost") {
+      const grad = ctx.createLinearGradient(0, 0, 0, H);
+      grad.addColorStop(0, "#120926");
+      grad.addColorStop(1, "#271447");
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, W, H);
+
+      ctx.fillStyle = "rgba(254, 249, 195, 0.14)";
       ctx.beginPath();
-      ctx.arc(-6, -15, 2.5, 0, Math.PI * 2);
-      ctx.arc(6, -15, 2.5, 0, Math.PI * 2);
+      ctx.arc(115, 130, 56, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = "#fef9c3";
+      ctx.beginPath();
+      ctx.arc(115, 130, 38, 0, Math.PI * 2);
+      ctx.fill();
+    } else {
+      const grad = ctx.createLinearGradient(0, 0, 0, H);
+      grad.addColorStop(0, "#08140f");
+      grad.addColorStop(1, "#13291e");
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, W, H);
+
+      ctx.fillStyle = "#0b1a14";
+      ctx.beginPath();
+      ctx.roundRect(35, H - 150, 44, 65, [18, 18, 0, 0]);
+      ctx.roundRect(145, H - 135, 38, 50, [14, 14, 0, 0]);
       ctx.fill();
     }
 
-    ctx.font = "bold 12px Arial";
-    ctx.textAlign = "center";
-    ctx.fillStyle = "#cbd5e1";
-    ctx.fillText("OPONENTE (CPU)", 0, 44 + hop);
-    ctx.restore();
+    ctx.fillStyle = "#181d2c";
+    ctx.fillRect(0, H - 86, W, 86);
+    ctx.strokeStyle = "#475569";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(0, H - 86);
+    ctx.lineTo(W, H - 86);
+    ctx.stroke();
   }
 
-  // Personagem da direita: Único personagem jogável (setinhas do teclado)
-  function drawPlayer(x, y) {
-    const hop = Math.sin(playerPose.bounce * Math.PI) * 12;
+  function drawCartoonOpponent(x, y) {
+    const hop = Math.sin(opponentPose.bounce * Math.PI) * 12;
+    const isSinging = opponentPose.sing > 0.15;
+
     ctx.save();
     ctx.translate(x, y - hop);
 
-    ctx.fillStyle = "rgba(0,0,0,0.45)";
+    ctx.fillStyle = "rgba(0, 0, 0, 0.45)";
     ctx.beginPath();
-    ctx.ellipse(0, 26 + hop, 20, 6, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, 34 + hop, 26, 7, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // Corpo do jogador
-    ctx.fillStyle = "#2563eb";
-    ctx.beginPath();
-    ctx.roundRect(-14, -12, 28, 26, 6);
-    ctx.fill();
+    if (chosenOpponent === "robot") {
+      ctx.fillStyle = "#0284c7";
+      ctx.strokeStyle = "#090d16";
+      ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      ctx.roundRect(-20, -14, 40, 36, 9);
+      ctx.fill();
+      ctx.stroke();
 
-    // Cabeça
-    ctx.fillStyle = "#fed7aa";
-    ctx.beginPath();
-    ctx.arc(0, -24, 13, 0, Math.PI * 2);
-    ctx.fill();
+      ctx.fillStyle = "#38bdf8";
+      ctx.fillRect(-6, -12, 12, 32);
 
-    // Fone de ritmo
-    ctx.strokeStyle = "#facc15";
+      ctx.strokeStyle = "#94a3b8";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(0, -44);
+      ctx.lineTo(0, -58);
+      ctx.stroke();
+      ctx.fillStyle = "#f43f5e";
+      ctx.beginPath();
+      ctx.arc(0, -61, 5, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = "#e2e8f0";
+      ctx.strokeStyle = "#090d16";
+      ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      ctx.roundRect(-18, -45, 36, 29, 10);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = "#0f172a";
+      ctx.beginPath();
+      ctx.roundRect(-12, -37, 24, 12, 5);
+      ctx.fill();
+
+      ctx.fillStyle = "#38bdf8";
+      ctx.beginPath();
+      ctx.arc(-6, -31, 3.5, 0, Math.PI * 2);
+      ctx.arc(6, -31, 3.5, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (chosenOpponent === "ghost") {
+      ctx.fillStyle = "#7e22ce";
+      ctx.strokeStyle = "#090d16";
+      ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      ctx.roundRect(-20, -14, 40, 36, 10);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = "#facc15";
+      ctx.beginPath();
+      ctx.moveTo(0, -8);
+      ctx.lineTo(-9, -13);
+      ctx.lineTo(-9, -3);
+      ctx.closePath();
+      ctx.moveTo(0, -8);
+      ctx.lineTo(9, -13);
+      ctx.lineTo(9, -3);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = "#f3e8ff";
+      ctx.strokeStyle = "#090d16";
+      ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      ctx.arc(0, -31, 16, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = "#1e1b4b";
+      ctx.fillRect(-20, -46, 40, 5);
+      ctx.fillRect(-13, -62, 26, 16);
+      ctx.fillStyle = "#facc15";
+      ctx.fillRect(-13, -50, 26, 4);
+
+      ctx.fillStyle = "#090d16";
+      ctx.beginPath();
+      ctx.arc(-5, -32, 3, 0, Math.PI * 2);
+      ctx.arc(6, -32, 3, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.arc(1, -23, isSinging ? 5.5 : 3, 0, Math.PI * 2);
+      ctx.fill();
+    } else {
+      ctx.fillStyle = "#15803d";
+      ctx.strokeStyle = "#090d16";
+      ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      ctx.roundRect(-20, -14, 40, 36, 9);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = "#a3e635";
+      ctx.fillRect(-5, -13, 10, 34);
+
+      ctx.fillStyle = "#84cc16";
+      ctx.strokeStyle = "#090d16";
+      ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      ctx.arc(0, -31, 16, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = "#ec4899";
+      ctx.beginPath();
+      ctx.moveTo(-6, -46);
+      ctx.lineTo(0, -61);
+      ctx.lineTo(8, -46);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      ctx.arc(-5, -32, 4.5, 0, Math.PI * 2);
+      ctx.arc(6, -32, 4.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#090d16";
+      ctx.beginPath();
+      ctx.arc(-4, -32, 2.2, 0, Math.PI * 2);
+      ctx.arc(7, -32, 2.2, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = "#450a0a";
+      ctx.beginPath();
+      ctx.ellipse(1, -22, isSinging ? 5 : 3.5, isSinging ? 6 : 2.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.strokeStyle = "#94a3b8";
     ctx.lineWidth = 3;
     ctx.beginPath();
-    ctx.arc(0, -24, 15, Math.PI * 1.1, Math.PI * 1.9);
+    ctx.moveTo(22, -6);
+    ctx.lineTo(28, -18);
+    ctx.stroke();
+    ctx.fillStyle = "#334155";
+    ctx.beginPath();
+    ctx.arc(29, -20, 5.5, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.font = "bold 12px Arial";
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#e2e8f0";
+    ctx.fillText("OPONENTE", 0, 52 + hop);
+    ctx.restore();
+  }
+
+  function drawCartoonPlayer(x, y) {
+    const hop = Math.sin(playerPose.bounce * Math.PI) * 14;
+    const isSinging = playerPose.sing > 0.15;
+
+    ctx.save();
+    ctx.translate(x, y - hop);
+
+    ctx.fillStyle = "rgba(0, 0, 0, 0.45)";
+    ctx.beginPath();
+    ctx.ellipse(0, 34 + hop, 26, 7, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = "#ef4444";
+    ctx.strokeStyle = "#090d16";
+    ctx.lineWidth = 3.5;
+    ctx.beginPath();
+    ctx.roundRect(-20, -14, 40, 36, 9);
+    ctx.fill();
     ctx.stroke();
 
-    // Olhos
-    ctx.fillStyle = "#0f172a";
+    ctx.fillStyle = "#facc15";
+    ctx.fillRect(-5, -13, 10, 34);
+
+    ctx.fillStyle = "#fed7aa";
+    ctx.strokeStyle = "#090d16";
+    ctx.lineWidth = 3.5;
     ctx.beginPath();
-    ctx.arc(-4.5, -25, 2.2, 0, Math.PI * 2);
-    ctx.arc(4.5, -25, 2.2, 0, Math.PI * 2);
+    ctx.arc(0, -31, 16, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = "#1e293b";
+    ctx.beginPath();
+    ctx.arc(0, -35, 16.5, Math.PI * 1.05, Math.PI * 1.95);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.strokeStyle = "#38bdf8";
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.arc(0, -31, 18.5, Math.PI * 1.05, Math.PI * 1.95);
+    ctx.stroke();
+    ctx.fillStyle = "#0284c7";
+    ctx.beginPath();
+    ctx.roundRect(-22, -36, 6, 12, 3);
+    ctx.roundRect(16, -36, 6, 12, 3);
+    ctx.fill();
+
+    ctx.fillStyle = "#ffffff";
+    ctx.beginPath();
+    ctx.arc(-6, -31, 4.5, 0, Math.PI * 2);
+    ctx.arc(5, -31, 4.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#090d16";
+    ctx.beginPath();
+    ctx.arc(-5, -31, 2.2, 0, Math.PI * 2);
+    ctx.arc(6, -31, 2.2, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = "#7f1d1d";
+    ctx.beginPath();
+    ctx.ellipse(-1, -21, isSinging ? 5.5 : 4, isSinging ? 5.5 : 2.2, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.strokeStyle = "#94a3b8";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(-22, -6);
+    ctx.lineTo(-28, -18);
+    ctx.stroke();
+    ctx.fillStyle = "#334155";
+    ctx.beginPath();
+    ctx.arc(-29, -20, 5.5, 0, Math.PI * 2);
     ctx.fill();
 
     ctx.font = "bold 12px Arial";
     ctx.textAlign = "center";
     ctx.fillStyle = "#4ade80";
-    ctx.fillText("VOCÊ (SETINHAS)", 0, 44 + hop);
+    ctx.fillText("VOCÊ (SETINHAS)", 0, 52 + hop);
     ctx.restore();
   }
 
   function draw() {
-    ctx.fillStyle = "#090d16";
-    ctx.fillRect(0, 0, W, H);
+    drawOpponentBackground();
 
-    // Pista central das setinhas
-    ctx.fillStyle = "#111827";
+    ctx.fillStyle = "rgba(11, 15, 25, 0.88)";
     ctx.fillRect(TRACK_X, 0, TRACK_W, H);
+    ctx.strokeStyle = "rgba(148, 163, 184, 0.25)";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(TRACK_X, 0, TRACK_W, H);
 
     LANES.forEach((lane, idx) => {
       const lx = TRACK_X + idx * LANE_W;
@@ -698,51 +1032,55 @@ GAME_HTML = """<!DOCTYPE html>
       ctx.stroke();
 
       if (playerPose.lane === lane && playerPose.flash > 0) {
-        ctx.fillStyle = `rgba(255, 255, 255, ${(playerPose.flash * 0.16).toFixed(3)})`;
+        ctx.fillStyle = `rgba(255, 255, 255, ${(playerPose.flash * 0.18).toFixed(3)})`;
         ctx.fillRect(lx, 0, LANE_W, H);
       }
 
       ctx.save();
       ctx.beginPath();
-      ctx.arc(cx, HIT_Y, 24, 0, Math.PI * 2);
-      ctx.fillStyle = "rgba(15, 23, 42, 0.85)";
+      ctx.arc(cx, TARGET_Y, 24, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(15, 23, 42, 0.9)";
       ctx.fill();
       ctx.lineWidth = 2.5;
       ctx.strokeStyle = COLORS[lane];
       ctx.stroke();
       ctx.restore();
 
-      drawArrowShape(cx, HIT_Y, 13, lane, "rgba(15, 23, 42, 0.9)", COLORS[lane]);
+      drawArrowShape(cx, TARGET_Y, 13, lane, "rgba(15, 23, 42, 0.92)", COLORS[lane]);
     });
 
-    // Linha de batida
     ctx.save();
-    ctx.strokeStyle = "#e2e8f0";
+    ctx.strokeStyle = "#f8fafc";
     ctx.lineWidth = 2;
     ctx.setLineDash([7, 5]);
     ctx.beginPath();
-    ctx.moveTo(TRACK_X, HIT_Y);
-    ctx.lineTo(TRACK_X + TRACK_W, HIT_Y);
+    ctx.moveTo(TRACK_X, TARGET_Y);
+    ctx.lineTo(TRACK_X + TRACK_W, TARGET_Y);
     ctx.stroke();
     ctx.restore();
 
-    // Setas caindo
-    for (const n of notes) {
-      const col = COLORS[n.lane];
+    for (const n of activeNotes) {
+      const col = n.singer === "player" ? COLORS[n.lane] : "#c084fc";
       ctx.save();
       ctx.beginPath();
       ctx.arc(n.x, n.y, 23, 0, Math.PI * 2);
-      ctx.fillStyle = "rgba(255, 255, 255, 0.96)";
+      ctx.fillStyle = n.singer === "player" ? "rgba(255, 255, 255, 0.96)" : "rgba(30, 20, 55, 0.92)";
       ctx.fill();
       ctx.lineWidth = 3;
       ctx.strokeStyle = col;
       ctx.stroke();
       ctx.restore();
 
-      drawArrowShape(n.x, n.y, 13, n.lane, col, "#0f172a");
+      drawArrowShape(
+        n.x,
+        n.y,
+        13,
+        n.lane,
+        col,
+        n.singer === "player" ? "#0f172a" : "#f8fafc"
+      );
     }
 
-    // Feedback de pontuação
     for (const fx of effects) {
       ctx.save();
       ctx.globalAlpha = Math.max(0, fx.alpha);
@@ -753,17 +1091,15 @@ GAME_HTML = """<!DOCTYPE html>
       ctx.restore();
     }
 
-    // Personagens nas laterais
-    drawOpponent(105, H - 115);
-    drawPlayer(W - 105, H - 115);
+    drawCartoonOpponent(115, H - 122);
+    drawCartoonPlayer(W - 115, H - 122);
   }
 
   function loop(now) {
-    const dt = Math.min(32, now - lastFrameTime);
+    const dtSec = Math.min(0.05, Math.max(0.001, (now - lastFrameTime) / 1000));
     lastFrameTime = now;
-    const dtFactor = dt / 16.67;
 
-    update(now, dtFactor);
+    update(now, dtSec);
     draw();
 
     if (gameState === "playing") {
@@ -772,6 +1108,10 @@ GAME_HTML = """<!DOCTYPE html>
   }
 
   startBtn.addEventListener("click", startGame);
+  pauseBtn.addEventListener("click", pauseGame);
+  resumeBtn.addEventListener("click", resumeGame);
+  chooseOpponentBtn.addEventListener("click", returnToMenu);
+  pauseRestartBtn.addEventListener("click", startGame);
   restartBtn.addEventListener("click", returnToMenu);
   updateHUD();
   draw();
@@ -780,4 +1120,4 @@ GAME_HTML = """<!DOCTYPE html>
 </html>
 """
 
-components.html(GAME_HTML, height=620, scrolling=False)
+components.html(GAME_HTML, height=640, scrolling=False)
