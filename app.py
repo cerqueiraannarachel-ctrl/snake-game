@@ -22,7 +22,7 @@ st.markdown(
 )
 
 st.title("⭐ Duelo de Setinhas — Dueto Cartoon")
-st.caption("Cante em dueto por **1:50** com **música, batida e efeitos sonoros** contra personagens inspirados em **Bob Esponja**, **Tom e Jerry** e **O Incrível Mundo de Gumball**! Controle o personagem da **direita** com as **setinhas do teclado** (⬅ ⬇ ⬆ ➡). Acerto perfeito = **100 pontos**.")
+st.caption("Cante em dueto por **1:50** com **melodia contínua, batida e efeitos sonoros** contra personagens inspirados em **Bob Esponja**, **Tom e Jerry** e **O Incrível Mundo de Gumball**! Controle o personagem da **direita** com as **setinhas do teclado** (⬅ ⬇ ⬆ ➡). Acerto perfeito = **100 pontos**.")
 
 GAME_HTML = """<!DOCTYPE html>
 <html lang="pt-BR">
@@ -310,7 +310,7 @@ GAME_HTML = """<!DOCTYPE html>
         <div class="field-group">
           <label for="songSelect">Música jogável:</label>
           <select id="songSelect">
-            <option value="twinkle">Brilha, Brilha Estrelinha (Dueto 1:50 com batida)</option>
+            <option value="twinkle">Brilha, Brilha Estrelinha (Melodia + Batida 1:50)</option>
           </select>
         </div>
       </div>
@@ -390,6 +390,15 @@ GAME_HTML = """<!DOCTYPE html>
     gumball: "GUMBALL"
   };
 
+  const MELODY_NOTES = [
+    261.63, 261.63, 392.00, 392.00, 440.00, 440.00, 392.00,
+    349.23, 349.23, 329.63, 329.63, 293.66, 293.66, 261.63,
+    392.00, 392.00, 349.23, 349.23, 329.63, 329.63, 293.66,
+    392.00, 392.00, 349.23, 349.23, 329.63, 329.63, 293.66,
+    261.63, 261.63, 392.00, 392.00, 440.00, 440.00, 392.00,
+    349.23, 349.23, 329.63, 329.63, 293.66, 293.66, 261.63
+  ];
+
   const PHRASES = [
     { lane: "left", freq: 261.63 },
     { lane: "left", freq: 261.63 },
@@ -461,6 +470,7 @@ GAME_HTML = """<!DOCTYPE html>
   let lastFrameTime = 0;
   let grooveTime = 0;
   let lastBeatIndex = -1;
+  let lastMelodyIndex = -1;
 
   let score = 0;
   let perfectHits = 0;
@@ -495,9 +505,9 @@ GAME_HTML = """<!DOCTYPE html>
     const osc = ctxAudio.createOscillator();
     const gain = ctxAudio.createGain();
     osc.type = "sine";
-    osc.frequency.setValueAtTime(140, t);
+    osc.frequency.setValueAtTime(145, t);
     osc.frequency.exponentialRampToValueAtTime(42, t + 0.14);
-    gain.gain.setValueAtTime(0.16, t);
+    gain.gain.setValueAtTime(0.18, t);
     gain.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
     osc.connect(gain);
     gain.connect(ctxAudio.destination);
@@ -521,7 +531,7 @@ GAME_HTML = """<!DOCTYPE html>
     filter.frequency.value = 6500;
 
     const gain = ctxAudio.createGain();
-    gain.gain.setValueAtTime(0.032, t);
+    gain.gain.setValueAtTime(0.04, t);
     gain.gain.exponentialRampToValueAtTime(0.001, t + 0.04);
 
     noise.connect(filter);
@@ -537,12 +547,26 @@ GAME_HTML = """<!DOCTYPE html>
     const gain = ctxAudio.createGain();
     osc.type = "triangle";
     osc.frequency.setValueAtTime(freq, t);
-    gain.gain.setValueAtTime(0.055, t);
-    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.24);
+    gain.gain.setValueAtTime(0.075, t);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.25);
     osc.connect(gain);
     gain.connect(ctxAudio.destination);
     osc.start(t);
-    osc.stop(t + 0.25);
+    osc.stop(t + 0.26);
+  }
+
+  function playBackingMelodyNote(ctxAudio, freq, durSec) {
+    const t = ctxAudio.currentTime;
+    const osc = ctxAudio.createOscillator();
+    const gain = ctxAudio.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(freq, t);
+    gain.gain.setValueAtTime(0.065, t);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + durSec);
+    osc.connect(gain);
+    gain.connect(ctxAudio.destination);
+    osc.start(t);
+    osc.stop(t + durSec + 0.01);
   }
 
   function playBeat(beatIdx) {
@@ -557,6 +581,13 @@ GAME_HTML = """<!DOCTYPE html>
     }
   }
 
+  function playMelodyStep(melodyIdx, stepMs) {
+    const ac = ensureAudio();
+    if (!ac) return;
+    const freq = MELODY_NOTES[melodyIdx % MELODY_NOTES.length];
+    playBackingMelodyNote(ac, freq, Math.max(0.16, (stepMs / 1000) * 0.85));
+  }
+
   function playVoiceNote(freq, isPlayer) {
     const ac = ensureAudio();
     if (!ac) return;
@@ -567,28 +598,28 @@ GAME_HTML = """<!DOCTYPE html>
     if (isPlayer) {
       osc.type = "triangle";
       osc.frequency.setValueAtTime(freq, t);
-      gain.gain.setValueAtTime(0.11, t);
+      gain.gain.setValueAtTime(0.13, t);
     } else if (chosenOpponent === "spongebob") {
       osc.type = "square";
       osc.frequency.setValueAtTime(freq * 1.12, t);
       osc.frequency.linearRampToValueAtTime(freq * 1.18, t + 0.06);
       osc.frequency.linearRampToValueAtTime(freq * 1.12, t + 0.14);
-      gain.gain.setValueAtTime(0.045, t);
+      gain.gain.setValueAtTime(0.065, t);
     } else if (chosenOpponent === "tomjerry") {
       osc.type = "sawtooth";
       osc.frequency.setValueAtTime(freq * 0.78, t);
-      gain.gain.setValueAtTime(0.05, t);
+      gain.gain.setValueAtTime(0.07, t);
     } else {
       osc.type = "sine";
       osc.frequency.setValueAtTime(freq * 1.25, t);
-      gain.gain.setValueAtTime(0.08, t);
+      gain.gain.setValueAtTime(0.1, t);
     }
 
-    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.21);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
     osc.connect(gain);
     gain.connect(ac.destination);
     osc.start(t);
-    osc.stop(t + 0.22);
+    osc.stop(t + 0.23);
   }
 
   function playTurnAlert() {
@@ -600,7 +631,7 @@ GAME_HTML = """<!DOCTYPE html>
     osc.type = "sine";
     osc.frequency.setValueAtTime(523.25, t);
     osc.frequency.setValueAtTime(659.25, t + 0.08);
-    gain.gain.setValueAtTime(0.06, t);
+    gain.gain.setValueAtTime(0.08, t);
     gain.gain.exponentialRampToValueAtTime(0.001, t + 0.24);
     osc.connect(gain);
     gain.connect(ac.destination);
@@ -617,7 +648,7 @@ GAME_HTML = """<!DOCTYPE html>
     osc.type = "sawtooth";
     osc.frequency.setValueAtTime(140, t);
     osc.frequency.exponentialRampToValueAtTime(75, t + 0.16);
-    gain.gain.setValueAtTime(0.06, t);
+    gain.gain.setValueAtTime(0.07, t);
     gain.gain.exponentialRampToValueAtTime(0.001, t + 0.17);
     osc.connect(gain);
     gain.connect(ac.destination);
@@ -676,6 +707,7 @@ GAME_HTML = """<!DOCTYPE html>
     pauseStartedAt = 0;
     grooveTime = 0;
     lastBeatIndex = -1;
+    lastMelodyIndex = -1;
     yourTurnBanner = 0;
     currentTurnLabel = "Vez do Oponente";
     playerPose = { lane: "down", anim: 0, flash: 0, sing: 0 };
@@ -707,6 +739,7 @@ GAME_HTML = """<!DOCTYPE html>
 
   function resumeGame() {
     if (gameState !== "paused") return;
+    ensureAudio();
     const now = performance.now();
     songStartTime += now - pauseStartedAt;
     lastFrameTime = now;
@@ -799,11 +832,17 @@ GAME_HTML = """<!DOCTYPE html>
     const cfg = SPEED_CONFIG[chosenSpeedKey];
     const travelTimeMs = ((H - TARGET_Y) / cfg.speedPxPerSec) * 1000;
 
-    // Batida rítmica sincronizada
     const beatIdx = Math.floor(elapsedMs / cfg.beatMs);
     if (beatIdx > lastBeatIndex && elapsedMs < SONG_DURATION_MS - 1000) {
       lastBeatIndex = beatIdx;
       playBeat(beatIdx);
+    }
+
+    const melodyStepMs = Math.round(cfg.stepMs * 0.72);
+    const melodyIdx = Math.floor(elapsedMs / melodyStepMs);
+    if (melodyIdx > lastMelodyIndex && elapsedMs < SONG_DURATION_MS - 1000) {
+      lastMelodyIndex = melodyIdx;
+      playMelodyStep(melodyIdx, melodyStepMs);
     }
 
     for (const item of schedule) {
@@ -900,7 +939,6 @@ GAME_HTML = """<!DOCTYPE html>
 
   function drawOpponentBackground() {
     if (chosenOpponent === "spongebob") {
-      // Fenda do Biquíni detalhada
       const grad = ctx.createLinearGradient(0, 0, 0, H);
       grad.addColorStop(0, "#0284c7");
       grad.addColorStop(0.55, "#0ea5e9");
@@ -908,7 +946,6 @@ GAME_HTML = """<!DOCTYPE html>
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, W, H);
 
-      // Flores típicas no fundo
       const flowers = [[68, 92, "#f472b6"], [168, 145, "#a3e635"], [570, 110, "#fde047"], [650, 195, "#c084fc"]];
       for (const [fx, fy, col] of flowers) {
         ctx.save();
@@ -924,7 +961,6 @@ GAME_HTML = """<!DOCTYPE html>
         ctx.restore();
       }
 
-      // Algas ondulando
       ctx.strokeStyle = "#15803d";
       ctx.lineWidth = 7;
       ctx.lineCap = "round";
@@ -936,7 +972,6 @@ GAME_HTML = """<!DOCTYPE html>
         ctx.stroke();
       }
 
-      // Casa Abacaxi detalhada à esquerda
       ctx.fillStyle = "#f97316";
       ctx.strokeStyle = "#090d16";
       ctx.lineWidth = 3;
@@ -945,7 +980,6 @@ GAME_HTML = """<!DOCTYPE html>
       ctx.fill();
       ctx.stroke();
 
-      // Textura de losangos no abacaxi
       ctx.strokeStyle = "#c2410c";
       ctx.lineWidth = 1.8;
       ctx.beginPath();
@@ -954,7 +988,6 @@ GAME_HTML = """<!DOCTYPE html>
       ctx.moveTo(114, H - 170); ctx.lineTo(58, H - 110);
       ctx.stroke();
 
-      // Folhas do abacaxi
       ctx.fillStyle = "#22c55e";
       ctx.strokeStyle = "#090d16";
       ctx.lineWidth = 3;
@@ -969,7 +1002,6 @@ GAME_HTML = """<!DOCTYPE html>
       ctx.fill();
       ctx.stroke();
 
-      // Porta e janela metálica
       ctx.fillStyle = "#94a3b8";
       ctx.beginPath();
       ctx.roundRect(72, H - 122, 28, 36, [14, 14, 0, 0]);
@@ -981,7 +1013,6 @@ GAME_HTML = """<!DOCTYPE html>
       ctx.fill();
       ctx.stroke();
 
-      // Bolhas subindo
       ctx.fillStyle = "rgba(255, 255, 255, 0.28)";
       ctx.strokeStyle = "rgba(255, 255, 255, 0.5)";
       ctx.lineWidth = 1.5;
@@ -996,7 +1027,6 @@ GAME_HTML = """<!DOCTYPE html>
         ctx.stroke();
       }
 
-      // Areia
       ctx.fillStyle = "#fde68a";
       ctx.fillRect(0, H - 86, W, 86);
       ctx.strokeStyle = "#eab308";
@@ -1006,7 +1036,6 @@ GAME_HTML = """<!DOCTYPE html>
       ctx.lineTo(W, H - 86);
       ctx.stroke();
     } else if (chosenOpponent === "tomjerry") {
-      // Sala clássica detalhada
       const grad = ctx.createLinearGradient(0, 0, 0, H);
       grad.addColorStop(0, "#451a03");
       grad.addColorStop(0.5, "#78350f");
@@ -1014,13 +1043,11 @@ GAME_HTML = """<!DOCTYPE html>
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, W, H);
 
-      // Papel de parede listrado sutil
       ctx.fillStyle = "rgba(254, 243, 199, 0.06)";
       for (let x = 0; x < W; x += 36) {
         ctx.fillRect(x, 0, 14, H - 110);
       }
 
-      // Quadro na parede
       ctx.fillStyle = "#f59e0b";
       ctx.strokeStyle = "#090d16";
       ctx.lineWidth = 3;
@@ -1029,20 +1056,17 @@ GAME_HTML = """<!DOCTYPE html>
       ctx.fillStyle = "#fef08a";
       ctx.fillRect(54, 138, 72, 50);
 
-      // Rodapé claro
       ctx.fillStyle = "#fef3c7";
       ctx.fillRect(0, H - 112, W, 26);
       ctx.strokeStyle = "#451a03";
       ctx.lineWidth = 2.5;
       ctx.strokeRect(0, H - 112, W, 26);
 
-      // Toca do Jerry na parede
       ctx.fillStyle = "#1c1917";
       ctx.beginPath();
       ctx.arc(58, H - 86, 22, Math.PI, 0);
       ctx.fill();
 
-      // Piso de madeira com tábuas
       ctx.fillStyle = "#7c2d12";
       ctx.fillRect(0, H - 86, W, 86);
       ctx.strokeStyle = "#431407";
@@ -1060,7 +1084,6 @@ GAME_HTML = """<!DOCTYPE html>
       ctx.lineTo(W, H - 86);
       ctx.stroke();
     } else {
-      // Ruas de Elmore detalhadas
       const grad = ctx.createLinearGradient(0, 0, 0, H);
       grad.addColorStop(0, "#0ea5e9");
       grad.addColorStop(0.58, "#7dd3fc");
@@ -1068,7 +1091,6 @@ GAME_HTML = """<!DOCTYPE html>
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, W, H);
 
-      // Sol e nuvens
       ctx.fillStyle = "#fde047";
       ctx.beginPath();
       ctx.arc(595, 78, 30, 0, Math.PI * 2);
@@ -1083,7 +1105,6 @@ GAME_HTML = """<!DOCTYPE html>
         ctx.fill();
       }
 
-      // Casa rosa com telhado e janela
       ctx.fillStyle = "#fb7185";
       ctx.strokeStyle = "#090d16";
       ctx.lineWidth = 3;
@@ -1101,7 +1122,6 @@ GAME_HTML = """<!DOCTYPE html>
       ctx.fillRect(42, H - 160, 22, 24);
       ctx.strokeRect(42, H - 160, 22, 24);
 
-      // Árvore verde fofa
       ctx.fillStyle = "#78350f";
       ctx.fillRect(156, H - 155, 16, 59);
       ctx.fillStyle = "#22c55e";
@@ -1110,7 +1130,6 @@ GAME_HTML = """<!DOCTYPE html>
       ctx.fill();
       ctx.stroke();
 
-      // Grama e calçada
       ctx.fillStyle = "#22c55e";
       ctx.fillRect(0, H - 96, W, 16);
       ctx.fillStyle = "#94a3b8";
@@ -1145,7 +1164,6 @@ GAME_HTML = """<!DOCTYPE html>
     ctx.lineWidth = 4;
 
     if (chosenOpponent === "spongebob") {
-      // Pernas com meias listradas e sapatos pretos
       ctx.fillStyle = "#facc15";
       ctx.fillRect(-14, 18, 6, 18);
       ctx.fillRect(8, 18, 6, 18);
@@ -1161,7 +1179,6 @@ GAME_HTML = """<!DOCTYPE html>
       ctx.ellipse(11, 37, 10.5, 5.5, 0, 0, Math.PI * 2);
       ctx.fill();
 
-      // Braço esquerdo com manga branca
       ctx.strokeStyle = "#090d16";
       ctx.lineWidth = 5;
       ctx.beginPath();
@@ -1169,7 +1186,6 @@ GAME_HTML = """<!DOCTYPE html>
       ctx.lineTo(-34, 8 + armSwing);
       ctx.stroke();
 
-      // Corpo quadrado esponja
       ctx.fillStyle = "#facc15";
       ctx.strokeStyle = "#090d16";
       ctx.lineWidth = 4;
@@ -1178,7 +1194,6 @@ GAME_HTML = """<!DOCTYPE html>
       ctx.fill();
       ctx.stroke();
 
-      // Poros da esponja
       ctx.fillStyle = "#ca8a04";
       ctx.beginPath();
       ctx.arc(-16, -32, 3.8, 0, Math.PI * 2);
@@ -1187,7 +1202,6 @@ GAME_HTML = """<!DOCTYPE html>
       ctx.arc(15, -8, 2.6, 0, Math.PI * 2);
       ctx.fill();
 
-      // Camisa, cinto e calça
       ctx.fillStyle = "#ffffff";
       ctx.fillRect(-23, 4, 46, 11);
       ctx.fillStyle = "#78350f";
@@ -1197,7 +1211,6 @@ GAME_HTML = """<!DOCTYPE html>
       ctx.fillRect(9, 14, 14, 3);
       ctx.strokeRect(-23, 4, 46, 19);
 
-      // Gravata vermelha
       ctx.fillStyle = "#ef4444";
       ctx.beginPath();
       ctx.moveTo(0, 4);
@@ -1207,7 +1220,6 @@ GAME_HTML = """<!DOCTYPE html>
       ctx.closePath();
       ctx.fill();
 
-      // Cílios
       ctx.strokeStyle = "#090d16";
       ctx.lineWidth = 2.5;
       for (const cx of [-8, 8]) {
@@ -1218,7 +1230,6 @@ GAME_HTML = """<!DOCTYPE html>
         ctx.stroke();
       }
 
-      // Olhos grandes azuis
       ctx.fillStyle = "#ffffff";
       ctx.beginPath();
       ctx.arc(-8, -24, 9.5, 0, Math.PI * 2);
@@ -1236,14 +1247,12 @@ GAME_HTML = """<!DOCTYPE html>
       ctx.arc(8, -24, 2.3, 0, Math.PI * 2);
       ctx.fill();
 
-      // Nariz comprido
       ctx.fillStyle = "#facc15";
       ctx.beginPath();
       ctx.ellipse(0, -17, 4.5, 3.2, 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
 
-      // Boca com dois dentes
       ctx.fillStyle = "#7f1d1d";
       ctx.beginPath();
       ctx.ellipse(0, -5, isSinging ? 8.5 : 6.5, isSinging ? 6.5 : 3.8, 0, 0, Math.PI * 2);
@@ -1253,7 +1262,6 @@ GAME_HTML = """<!DOCTYPE html>
       ctx.fillRect(-5.5, -8, 4.5, 4.5);
       ctx.fillRect(1, -8, 4.5, 4.5);
     } else if (chosenOpponent === "tomjerry") {
-      // Cauda do Tom
       ctx.strokeStyle = "#64748b";
       ctx.lineWidth = 6;
       ctx.beginPath();
@@ -1287,7 +1295,6 @@ GAME_HTML = """<!DOCTYPE html>
       ctx.ellipse(0, 3, 12, 13, 0, 0, Math.PI * 2);
       ctx.fill();
 
-      // Orelhas de gato
       ctx.fillStyle = "#64748b";
       ctx.beginPath();
       ctx.moveTo(-18, -42); ctx.lineTo(-14, -65); ctx.lineTo(-4, -48); ctx.closePath();
@@ -1300,7 +1307,6 @@ GAME_HTML = """<!DOCTYPE html>
       ctx.fill();
       ctx.stroke();
 
-      // Bigodes do Tom
       ctx.strokeStyle = "#090d16";
       ctx.lineWidth = 1.8;
       ctx.beginPath();
@@ -1330,7 +1336,6 @@ GAME_HTML = """<!DOCTYPE html>
       ctx.fill();
       ctx.stroke();
 
-      // Jerry detalhado ao lado
       ctx.save();
       ctx.translate(-42, 20);
       ctx.fillStyle = "#92400e";
@@ -1356,7 +1361,6 @@ GAME_HTML = """<!DOCTYPE html>
       ctx.fill();
       ctx.restore();
     } else {
-      // Cauda azul do Gumball
       ctx.strokeStyle = "#38bdf8";
       ctx.lineWidth = 6;
       ctx.beginPath();
@@ -1380,7 +1384,6 @@ GAME_HTML = """<!DOCTYPE html>
       ctx.fill();
       ctx.stroke();
 
-      // Suéter bege com punhos e gola listrados
       ctx.fillStyle = "#fde68a";
       ctx.beginPath();
       ctx.roundRect(-21, -13, 42, 32, 10);
@@ -1391,7 +1394,6 @@ GAME_HTML = """<!DOCTYPE html>
       ctx.fillStyle = "#ef4444";
       ctx.fillRect(-19, 13, 38, 4);
 
-      // Cabeça e orelhas de gato azul
       ctx.fillStyle = "#38bdf8";
       ctx.beginPath();
       ctx.moveTo(-17, -42); ctx.lineTo(-14, -63); ctx.lineTo(-4, -48); ctx.closePath();
@@ -1404,7 +1406,6 @@ GAME_HTML = """<!DOCTYPE html>
       ctx.fill();
       ctx.stroke();
 
-      // Bigodes do Gumball
       ctx.strokeStyle = "#090d16";
       ctx.lineWidth = 2;
       ctx.beginPath();
@@ -1440,7 +1441,6 @@ GAME_HTML = """<!DOCTYPE html>
       ctx.stroke();
     }
 
-    // Microfone
     ctx.strokeStyle = "#090d16";
     ctx.lineWidth = 6;
     ctx.beginPath();
