@@ -2,8 +2,8 @@ import streamlit as st
 import streamlit.components.v1 as components
 
 st.set_page_config(
-    page_title="Pac-Man | Streamlit",
-    page_icon="🟡",
+    page_title="Ritmo das Setinhas | Streamlit",
+    page_icon="🎶",
     layout="centered",
 )
 
@@ -21,27 +21,27 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
-st.title("🟡 Pac-Man")
-st.caption("Guie com o **mouse**, **toque na tela** ou **teclado** (Setas ou **W, A, S, D**).")
+st.title("🎶 Ritmo das Setinhas")
+st.caption("Acerte na linha de batida com **Setas**, **W, A, S, D**, **mouse** ou **toque na tela**.")
 
 col1, col2, col3 = st.columns(3)
 with col1:
-    cor_personagem = st.selectbox(
-        "Cor do personagem",
-        options=["Amarelo Clássico", "Azul Neon", "Verde Limão", "Rosa Choque", "Roxo Galaxy", "Laranja Fogo"],
+    dificuldade = st.selectbox(
+        "Ritmo inicial",
+        options=["Calmo", "Normal", "Acelerado"],
         index=0,
     )
 with col2:
-    formato_personagem = st.selectbox(
-        "Estilo do personagem",
-        options=["Pac-Man Clássico", "Pac-Man Neon", "Pac-Man Robô", "Pac-Man Rei"],
+    estilo_setas = st.selectbox(
+        "Estilo das setas",
+        options=["Neon Vibrante", "Arco-Íris Clássico", "Dourado Luxo", "Ciano Elétrico"],
         index=0,
     )
 with col3:
     fundo_tema = st.selectbox(
-        "Fundo do jogo",
+        "Fundo do palco",
         options=[
-            "Arcade Noturno",
+            "Palco Noturno",
             "Espaço Sideral",
             "Oceano Profundo",
             "Floresta Noturna",
@@ -51,28 +51,49 @@ with col3:
         index=0,
     )
 
-CORES_MAP = {
-    "Amarelo Clássico": {"main": "#facc15", "glow": "rgba(250, 204, 21, 0.35)", "tail": "#eab308"},
-    "Azul Neon": {"main": "#38bdf8", "glow": "rgba(56, 189, 248, 0.35)", "tail": "#0284c7"},
-    "Verde Limão": {"main": "#4ade80", "glow": "rgba(74, 222, 128, 0.35)", "tail": "#16a34a"},
-    "Rosa Choque": {"main": "#f472b6", "glow": "rgba(244, 114, 182, 0.35)", "tail": "#db2777"},
-    "Roxo Galaxy": {"main": "#c084fc", "glow": "rgba(192, 132, 252, 0.35)", "tail": "#9333ea"},
-    "Laranja Fogo": {"main": "#fb923c", "glow": "rgba(251, 146, 60, 0.35)", "tail": "#ea580c"},
+RITMO_MAP = {
+    "Calmo": {"base_speed": 2.1, "spawn_ms": 980, "speed_step": 0.06},
+    "Normal": {"base_speed": 2.8, "spawn_ms": 760, "speed_step": 0.08},
+    "Acelerado": {"base_speed": 3.6, "spawn_ms": 580, "speed_step": 0.10},
 }
 
-FORMATO_MAP = {
-    "Pac-Man Clássico": "classic",
-    "Pac-Man Neon": "neon",
-    "Pac-Man Robô": "robot",
-    "Pac-Man Rei": "king",
+ESTILOS_MAP = {
+    "Neon Vibrante": {
+        "left": "#f472b6",
+        "down": "#38bdf8",
+        "up": "#4ade80",
+        "right": "#facc15",
+        "line": "#e879f9",
+    },
+    "Arco-Íris Clássico": {
+        "left": "#ef4444",
+        "down": "#3b82f6",
+        "up": "#22c55e",
+        "right": "#eab308",
+        "line": "#ffffff",
+    },
+    "Dourado Luxo": {
+        "left": "#fbbf24",
+        "down": "#f59e0b",
+        "up": "#fde047",
+        "right": "#fb923c",
+        "line": "#fef08a",
+    },
+    "Ciano Elétrico": {
+        "left": "#22d3ee",
+        "down": "#60a5fa",
+        "up": "#2dd4bf",
+        "right": "#818cf8",
+        "line": "#67e8f9",
+    },
 }
 
 FUNDOS_MAP = {
-    "Arcade Noturno": {
-        "style": "arcade",
+    "Palco Noturno": {
+        "style": "stage",
         "bg": "#090d16",
-        "accent": "rgba(99, 102, 241, 0.14)",
-        "border": "#312e81",
+        "accent": "rgba(148, 163, 184, 0.09)",
+        "border": "#334155",
     },
     "Espaço Sideral": {
         "style": "space",
@@ -106,9 +127,9 @@ FUNDOS_MAP = {
     },
 }
 
-c = CORES_MAP[cor_personagem]
-style_key = FORMATO_MAP[formato_personagem]
-f = FUNDOS_MAP[fundo_tema]
+r_cfg = RITMO_MAP[dificuldade]
+e_cfg = ESTILOS_MAP[estilo_setas]
+f_cfg = FUNDOS_MAP[fundo_tema]
 
 GAME_HTML = """<!DOCTYPE html>
 <html lang="pt-BR">
@@ -135,58 +156,65 @@ GAME_HTML = """<!DOCTYPE html>
 
   .hud {
     width: 100%;
-    max-width: 560px;
+    max-width: 520px;
     display: flex;
     justify-content: space-between;
     align-items: center;
     background: #1e293b;
     border: 1px solid #334155;
     border-radius: 12px;
-    padding: 10px 18px;
-    margin-bottom: 12px;
+    padding: 10px 16px;
+    margin-bottom: 10px;
     box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
+    gap: 8px;
+    flex-wrap: wrap;
   }
 
   .hud-item {
     display: flex;
     align-items: center;
-    gap: 8px;
-    font-size: 16px;
+    gap: 6px;
+    font-size: 15px;
     font-weight: 600;
   }
 
   .score-badge {
     background: #0f172a;
-    color: #facc15;
-    padding: 4px 12px;
+    color: #4ade80;
+    padding: 3px 11px;
     border-radius: 8px;
-    border: 1px solid #facc1555;
-    font-size: 18px;
+    border: 1px solid #22c55e55;
+    font-size: 17px;
     font-weight: 700;
-    min-width: 44px;
+    min-width: 40px;
     text-align: center;
   }
 
-  .speed-badge {
+  .combo-badge {
     background: #0f172a;
-    color: #38bdf8;
-    padding: 4px 10px;
+    color: #facc15;
+    padding: 3px 10px;
     border-radius: 8px;
-    border: 1px solid #38bdf855;
-    font-size: 14px;
-    font-weight: 600;
+    border: 1px solid #facc1555;
+    font-size: 15px;
+    font-weight: 700;
   }
 
-  .item-badge {
-    font-size: 25px;
-    line-height: 1;
+  .lives-badge {
+    background: #0f172a;
+    color: #f87171;
+    padding: 3px 10px;
+    border-radius: 8px;
+    border: 1px solid #f8717155;
+    font-size: 15px;
+    font-weight: 700;
   }
 
   .stage {
     position: relative;
     width: 100%;
-    max-width: 560px;
-    aspect-ratio: 1 / 1;
+    max-width: 520px;
+    height: 500px;
     border-radius: 14px;
     overflow: hidden;
     border: 3px solid __BORDER_COLOR__;
@@ -199,8 +227,36 @@ GAME_HTML = """<!DOCTYPE html>
     width: 100%;
     height: 100%;
     display: block;
-    cursor: crosshair;
     touch-action: none;
+  }
+
+  .pad-bar {
+    width: 100%;
+    max-width: 520px;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    margin-top: 10px;
+    touch-action: manipulation;
+  }
+
+  .pad-btn {
+    background: #1e293b;
+    color: #f8fafc;
+    border: 1px solid #475569;
+    border-radius: 10px;
+    padding: 12px 6px;
+    font-size: 20px;
+    font-weight: 800;
+    cursor: pointer;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.25);
+    transition: transform 0.08s ease, background 0.1s ease;
+    touch-action: manipulation;
+  }
+
+  .pad-btn:active, .pad-btn.active {
+    transform: scale(0.95);
+    background: #334155;
   }
 
   .overlay {
@@ -214,7 +270,7 @@ GAME_HTML = """<!DOCTYPE html>
     justify-content: center;
     text-align: center;
     padding: 24px;
-    gap: 14px;
+    gap: 12px;
     z-index: 10;
   }
 
@@ -231,45 +287,34 @@ GAME_HTML = """<!DOCTYPE html>
 
   .overlay p {
     margin: 0;
-    font-size: 18px;
+    font-size: 17px;
     color: #e2e8f0;
   }
 
   .final-score {
     font-size: 44px;
     font-weight: 800;
-    color: #facc15;
-    margin: 4px 0;
+    color: #4ade80;
+    margin: 2px 0;
   }
 
   .btn-restart {
-    margin-top: 8px;
-    background: linear-gradient(135deg, #facc15, #eab308);
-    color: #1e293b;
+    margin-top: 6px;
+    background: linear-gradient(135deg, #22c55e, #16a34a);
+    color: #052e16;
     border: none;
     border-radius: 10px;
     padding: 12px 32px;
     font-size: 17px;
     font-weight: 800;
     cursor: pointer;
-    box-shadow: 0 6px 16px rgba(250, 204, 21, 0.35);
+    box-shadow: 0 6px 16px rgba(34, 197, 94, 0.35);
     transition: transform 0.12s ease, filter 0.12s ease;
   }
 
   .btn-restart:hover {
     transform: translateY(-2px);
     filter: brightness(1.08);
-  }
-
-  .btn-restart:active {
-    transform: translateY(0);
-  }
-
-  .hint {
-    margin-top: 10px;
-    font-size: 13px;
-    color: #94a3b8;
-    text-align: center;
   }
 </style>
 </head>
@@ -281,17 +326,17 @@ GAME_HTML = """<!DOCTYPE html>
       <span id="score" class="score-badge">0</span>
     </div>
     <div class="hud-item">
-      <span>Alvo:</span>
-      <span id="itemIcon" class="item-badge">🐺</span>
+      <span>Combo:</span>
+      <span id="combo" class="combo-badge">0x</span>
     </div>
     <div class="hud-item">
-      <span>Vel:</span>
-      <span id="speedLabel" class="speed-badge">1.0x</span>
+      <span>Vidas:</span>
+      <span id="lives" class="lives-badge">❤️❤️❤️</span>
     </div>
   </div>
 
   <div class="stage">
-    <canvas id="gameCanvas" width="560" height="560"></canvas>
+    <canvas id="gameCanvas" width="520" height="500"></canvas>
 
     <div id="gameOverOverlay" class="overlay hidden">
       <h2>Fim de Jogo</h2>
@@ -301,8 +346,11 @@ GAME_HTML = """<!DOCTYPE html>
     </div>
   </div>
 
-  <div class="hint">
-    Sem obstáculos — as bordas conectam ao lado oposto. Evite colidir com o próprio rastro!
+  <div class="pad-bar">
+    <button id="btn-left" class="pad-btn" aria-label="Esquerda">⬅️</button>
+    <button id="btn-down" class="pad-btn" aria-label="Baixo">⬇️</button>
+    <button id="btn-up" class="pad-btn" aria-label="Cima">⬆️</button>
+    <button id="btn-right" class="pad-btn" aria-label="Direita">➡️</button>
   </div>
 
 <script>
@@ -310,305 +358,147 @@ GAME_HTML = """<!DOCTYPE html>
   const ctx = canvas.getContext("2d");
 
   const scoreEl = document.getElementById("score");
-  const itemIconEl = document.getElementById("itemIcon");
-  const speedLabelEl = document.getElementById("speedLabel");
+  const comboEl = document.getElementById("combo");
+  const livesEl = document.getElementById("lives");
   const gameOverOverlay = document.getElementById("gameOverOverlay");
   const finalScoreEl = document.getElementById("finalScore");
   const restartBtn = document.getElementById("restartBtn");
 
-  const PAC_COLOR = "__PAC_COLOR__";
-  const PAC_GLOW = "__PAC_GLOW__";
-  const PAC_TAIL = "__PAC_TAIL__";
-  const PAC_STYLE = "__PAC_STYLE__";
+  const COLORS = {
+    left: "__COLOR_LEFT__",
+    down: "__COLOR_DOWN__",
+    up: "__COLOR_UP__",
+    right: "__COLOR_RIGHT__",
+    line: "__COLOR_LINE__"
+  };
+
   const BG_STYLE = "__BG_STYLE__";
   const BG_COLOR = "__BG_COLOR__";
   const ACCENT_COLOR = "__ACCENT_COLOR__";
 
-  const GOODIES = [
-    "🐺", // lobo
-    "🐰", // coelho
-    "🐷", // porco
-    "🦦", // furão / lontra
-    "🐿️", // esquilo
-    "🐥", // pintinho
-    "🐶", // cachorro
-    "🦊", // raposa
-    "🍎", "🍩", "🍓", "🧁", "🍉",
-    "🍪", "🍍", "🍭", "🍒", "🍫",
-    "🍌", "🍬", "🥝", "🍦", "🍑", "🍨"
-  ];
+  const BASE_SPEED = __BASE_SPEED__;
+  const SPAWN_MS_INIT = __SPAWN_MS__;
+  const SPEED_STEP = __SPEED_STEP__;
 
-  const STARS = Array.from({ length: 42 }, (_, idx) => ({
-    x: ((idx * 97 + 31) % 520) + 20,
-    y: ((idx * 151 + 57) % 520) + 20,
-    r: (idx % 3) + 1.2,
-    phase: idx * 0.7
-  }));
-
+  const LANES = ["left", "down", "up", "right"];
+  const SYMBOLS = { left: "⬅", down: "⬇", up: "⬆", right: "➡" };
   const W = canvas.width;
   const H = canvas.height;
-  const BASE_RADIUS = 16;
-  const ITEM_RADIUS = 20;
-  const BASE_SPEED = 1.75;
-  const SPEED_STEP = 0.16;
-  const SEGMENT_SPACING = 9;
+  const LANE_W = W / 4;
+  const HIT_Y = H - 72;
+  const HIT_TOLERANCE = 38;
 
-  let trail = [];
-  let angle = 0;
-  let targetAngle = 0;
-  let speed = BASE_SPEED;
+  const STARS = Array.from({ length: 36 }, (_, idx) => ({
+    x: ((idx * 89 + 27) % (W - 30)) + 15,
+    y: ((idx * 137 + 49) % (H - 30)) + 15,
+    r: (idx % 3) + 1.2,
+    phase: idx * 0.65
+  }));
+
+  let notes = [];
+  let effects = [];
+  let flashLane = { left: 0, down: 0, up: 0, right: 0 };
   let score = 0;
-  let itemIndex = 0;
-  let item = { x: W * 0.72, y: H * 0.5, emoji: GOODIES[0] };
-  let isGameOver = false;
-  let pointerActive = false;
-  let pointerX = W * 0.75;
-  let pointerY = H * 0.5;
-  let animId = null;
+  let combo = 0;
+  let lives = 3;
+  let speed = BASE_SPEED;
+  let spawnIntervalMs = SPAWN_MS_INIT;
+  let lastSpawnTime = 0;
+  let lastFrameTime = 0;
   let pulseTime = 0;
-
-  const keysPressed = {
-    up: false,
-    down: false,
-    left: false,
-    right: false
-  };
-
-  function hasKeyboardInput() {
-    return keysPressed.up || keysPressed.down || keysPressed.left || keysPressed.right;
-  }
-
-  function updateTargetFromKeys() {
-    let kx = 0;
-    let ky = 0;
-    if (keysPressed.left) kx -= 1;
-    if (keysPressed.right) kx += 1;
-    if (keysPressed.up) ky -= 1;
-    if (keysPressed.down) ky += 1;
-
-    if (kx !== 0 || ky !== 0) {
-      targetAngle = Math.atan2(ky, kx);
-      pointerActive = false;
-    }
-  }
-
-  window.addEventListener("keydown", (e) => {
-    const key = e.key.toLowerCase();
-    if (["arrowup", "arrowdown", "arrowleft", "arrowright", " ", "w", "a", "s", "d"].includes(key)) {
-      e.preventDefault();
-    }
-
-    if (isGameOver && (key === " " || key === "enter")) {
-      initGame();
-      return;
-    }
-
-    if (key === "arrowup" || key === "w") keysPressed.up = true;
-    if (key === "arrowdown" || key === "s") keysPressed.down = true;
-    if (key === "arrowleft" || key === "a") keysPressed.left = true;
-    if (key === "arrowright" || key === "d") keysPressed.right = true;
-
-    updateTargetFromKeys();
-  }, { passive: false });
-
-  window.addEventListener("keyup", (e) => {
-    const key = e.key.toLowerCase();
-    if (key === "arrowup" || key === "w") keysPressed.up = false;
-    if (key === "arrowdown" || key === "s") keysPressed.down = false;
-    if (key === "arrowleft" || key === "a") keysPressed.left = false;
-    if (key === "arrowright" || key === "d") keysPressed.right = false;
-
-    updateTargetFromKeys();
-  });
+  let isGameOver = false;
+  let animId = null;
 
   function initGame() {
     if (animId) cancelAnimationFrame(animId);
-
+    notes = [];
+    effects = [];
+    flashLane = { left: 0, down: 0, up: 0, right: 0 };
     score = 0;
+    combo = 0;
+    lives = 3;
     speed = BASE_SPEED;
-    itemIndex = 0;
+    spawnIntervalMs = SPAWN_MS_INIT;
     isGameOver = false;
-    angle = 0;
-    targetAngle = 0;
-    pointerActive = false;
-    keysPressed.up = false;
-    keysPressed.down = false;
-    keysPressed.left = false;
-    keysPressed.right = false;
-
-    trail = [];
-    const startX = W / 2;
-    const startY = H / 2;
-    const initialSegments = 8;
-    for (let i = 0; i < initialSegments; i++) {
-      trail.push({ x: startX - i * SEGMENT_SPACING, y: startY });
-    }
-
-    spawnItem(true);
+    lastFrameTime = performance.now();
+    lastSpawnTime = lastFrameTime - spawnIntervalMs + 350;
     updateHUD();
     gameOverOverlay.classList.add("hidden");
-
     animId = requestAnimationFrame(loop);
   }
 
   function updateHUD() {
     scoreEl.textContent = score;
-    itemIconEl.textContent = item.emoji;
-    const factor = (speed / BASE_SPEED).toFixed(1);
-    speedLabelEl.textContent = `${factor}x`;
+    comboEl.textContent = `${combo}x`;
+    livesEl.textContent = lives > 0 ? "❤️".repeat(lives) : "💔";
   }
 
-  function spawnItem(isFirst = false) {
-    const margin = 52;
-    let x, y, valid = false;
-    let attempts = 0;
+  function spawnNote() {
+    const lane = LANES[Math.floor(Math.random() * LANES.length)];
+    const laneIdx = LANES.indexOf(lane);
+    const x = laneIdx * LANE_W + LANE_W / 2;
+    notes.push({
+      lane,
+      laneIdx,
+      x,
+      y: -32,
+      hit: false,
+      missed: false
+    });
+  }
 
-    if (!isFirst) {
-      itemIndex = (itemIndex + 1) % GOODIES.length;
+  function registerMiss(msgText, laneIdx) {
+    combo = 0;
+    lives -= 1;
+    if (lives < 0) lives = 0;
+    updateHUD();
+    const x = (laneIdx !== undefined ? laneIdx : 1.5) * LANE_W + LANE_W / 2;
+    effects.push({ x, y: HIT_Y - 12, text: msgText, color: "#f87171", alpha: 1 });
+    if (lives <= 0) {
+      triggerGameOver();
+    }
+  }
+
+  function handleAction(lane) {
+    if (isGameOver) return;
+    const laneIdx = LANES.indexOf(lane);
+    flashLane[lane] = 1;
+
+    const btnEl = document.getElementById(`btn-${lane}`);
+    if (btnEl) {
+      btnEl.classList.add("active");
+      setTimeout(() => btnEl.classList.remove("active"), 110);
     }
 
-    while (!valid && attempts < 100) {
-      x = margin + Math.random() * (W - margin * 2);
-      y = margin + Math.random() * (H - margin * 2);
-      valid = true;
-      for (const seg of trail) {
-        if (Math.hypot(seg.x - x, seg.y - y) < 52) {
-          valid = false;
-          break;
+    let candidate = null;
+    let bestDist = Infinity;
+    for (const n of notes) {
+      if (!n.hit && !n.missed && n.lane === lane) {
+        const dist = Math.abs(n.y - HIT_Y);
+        if (dist <= HIT_TOLERANCE && dist < bestDist) {
+          bestDist = dist;
+          candidate = n;
         }
       }
-      attempts++;
     }
 
-    item = { x, y, emoji: GOODIES[itemIndex] };
-  }
-
-  function getCanvasCoords(clientX, clientY) {
-    const rect = canvas.getBoundingClientRect();
-    const scaleX = W / rect.width;
-    const scaleY = H / rect.height;
-    return {
-      x: (clientX - rect.left) * scaleX,
-      y: (clientY - rect.top) * scaleY
-    };
-  }
-
-  canvas.addEventListener("mousemove", (e) => {
-    const pos = getCanvasCoords(e.clientX, e.clientY);
-    pointerX = pos.x;
-    pointerY = pos.y;
-    pointerActive = true;
-  });
-
-  function handleTouch(e) {
-    if (e.touches && e.touches.length > 0) {
-      e.preventDefault();
-      const touch = e.touches[0];
-      const pos = getCanvasCoords(touch.clientX, touch.clientY);
-      pointerX = pos.x;
-      pointerY = pos.y;
-      pointerActive = true;
-    }
-  }
-  canvas.addEventListener("touchstart", handleTouch, { passive: false });
-  canvas.addEventListener("touchmove", handleTouch, { passive: false });
-
-  function shortestAngleDiff(current, target) {
-    let diff = (target - current + Math.PI) % (Math.PI * 2) - Math.PI;
-    return diff < -Math.PI ? diff + Math.PI * 2 : diff;
-  }
-
-  function update() {
-    if (isGameOver) return;
-    pulseTime += 0.12;
-
-    const head = trail[0];
-
-    if (hasKeyboardInput()) {
-      updateTargetFromKeys();
-    } else if (pointerActive) {
-      const dx = pointerX - head.x;
-      const dy = pointerY - head.y;
-      if (Math.hypot(dx, dy) > 8) {
-        targetAngle = Math.atan2(dy, dx);
-      }
-    }
-
-    const diff = shortestAngleDiff(angle, targetAngle);
-    const maxTurn = 0.15 + Math.min(speed * 0.015, 0.12);
-    if (Math.abs(diff) <= maxTurn) {
-      angle = targetAngle;
-    } else {
-      angle += Math.sign(diff) * maxTurn;
-    }
-
-    let newX = head.x + Math.cos(angle) * speed;
-    let newY = head.y + Math.sin(angle) * speed;
-
-    if (newX < 0) newX += W;
-    if (newX > W) newX -= W;
-    if (newY < 0) newY += H;
-    if (newY > H) newY -= H;
-
-    const newHead = { x: newX, y: newY };
-    trail.unshift(newHead);
-
-    for (let i = 1; i < trail.length; i++) {
-      const prev = trail[i - 1];
-      const curr = trail[i];
-      let dx = prev.x - curr.x;
-      let dy = prev.y - curr.y;
-
-      if (dx > W / 2) dx -= W;
-      if (dx < -W / 2) dx += W;
-      if (dy > H / 2) dy -= H;
-      if (dy < -H / 2) dy += H;
-
-      const dist = Math.hypot(dx, dy);
-      if (dist > SEGMENT_SPACING) {
-        const ratio = SEGMENT_SPACING / dist;
-        curr.x = prev.x - dx * ratio;
-        curr.y = prev.y - dy * ratio;
-        if (curr.x < 0) curr.x += W;
-        if (curr.x > W) curr.x -= W;
-        if (curr.y < 0) curr.y += H;
-        if (curr.y > H) curr.y -= H;
-      }
-    }
-
-    const headRadius = BASE_RADIUS + Math.min(score * 0.45, 10);
-    const distItem = Math.hypot(newHead.x - item.x, newHead.y - item.y);
-
-    if (distItem < headRadius + ITEM_RADIUS) {
+    if (candidate) {
+      candidate.hit = true;
+      combo += 1;
       score += 1;
       speed += SPEED_STEP;
-
-      const growCount = 4;
-      for (let g = 0; g < growCount; g++) {
-        const last = trail[trail.length - 1];
-        trail.push({ x: last.x, y: last.y });
-      }
-
-      spawnItem(false);
+      spawnIntervalMs = Math.max(360, spawnIntervalMs - 8);
       updateHUD();
+      const label = bestDist < 14 ? "PERFEITO! +1" : "BOA! +1";
+      effects.push({
+        x: candidate.x,
+        y: HIT_Y - 16,
+        text: label,
+        color: "#4ade80",
+        alpha: 1
+      });
     } else {
-      trail.pop();
-    }
-
-    const ignoreSegments = 10;
-    for (let i = ignoreSegments; i < trail.length; i++) {
-      const seg = trail[i];
-      let dx = newHead.x - seg.x;
-      let dy = newHead.y - seg.y;
-      if (dx > W / 2) dx -= W;
-      if (dx < -W / 2) dx += W;
-      if (dy > H / 2) dy -= H;
-      if (dy < -H / 2) dy += H;
-
-      if (Math.hypot(dx, dy) < headRadius * 0.85) {
-        triggerGameOver();
-        return;
-      }
+      registerMiss("ERRO!", laneIdx);
     }
   }
 
@@ -616,6 +506,72 @@ GAME_HTML = """<!DOCTYPE html>
     isGameOver = true;
     finalScoreEl.textContent = score;
     gameOverOverlay.classList.remove("hidden");
+  }
+
+  window.addEventListener("keydown", (e) => {
+    const key = e.key.toLowerCase();
+    if (["arrowup", "arrowdown", "arrowleft", "arrowright", " ", "w", "a", "s", "d"].includes(key)) {
+      e.preventDefault();
+    }
+    if (isGameOver && (key === " " || key === "enter")) {
+      initGame();
+      return;
+    }
+    if (key === "arrowleft" || key === "a") handleAction("left");
+    else if (key === "arrowdown" || key === "s") handleAction("down");
+    else if (key === "arrowup" || key === "w") handleAction("up");
+    else if (key === "arrowright" || key === "d") handleAction("right");
+  }, { passive: false });
+
+  LANES.forEach((lane) => {
+    const btn = document.getElementById(`btn-${lane}`);
+    btn.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      handleAction(lane);
+    });
+  });
+
+  canvas.addEventListener("pointerdown", (e) => {
+    if (isGameOver) return;
+    const rect = canvas.getBoundingClientRect();
+    const clickX = ((e.clientX - rect.left) / rect.width) * W;
+    const idx = Math.min(3, Math.max(0, Math.floor(clickX / LANE_W)));
+    handleAction(LANES[idx]);
+  });
+
+  function update(now, dtFactor) {
+    if (isGameOver) return;
+    pulseTime += 0.08 * dtFactor;
+
+    if (now - lastSpawnTime >= spawnIntervalMs) {
+      spawnNote();
+      lastSpawnTime = now;
+    }
+
+    for (const lane of LANES) {
+      if (flashLane[lane] > 0) {
+        flashLane[lane] = Math.max(0, flashLane[lane] - 0.09 * dtFactor);
+      }
+    }
+
+    for (const n of notes) {
+      if (!n.hit && !n.missed) {
+        n.y += speed * dtFactor;
+        if (n.y > HIT_Y + HIT_TOLERANCE + 10) {
+          n.missed = true;
+          registerMiss("PERDEU!", n.laneIdx);
+          if (isGameOver) return;
+        }
+      }
+    }
+
+    notes = notes.filter((n) => !n.hit && !(n.missed && n.y > H + 40));
+
+    for (const fx of effects) {
+      fx.y -= 1.1 * dtFactor;
+      fx.alpha -= 0.025 * dtFactor;
+    }
+    effects = effects.filter((fx) => fx.alpha > 0);
   }
 
   function drawBackground() {
@@ -635,10 +591,10 @@ GAME_HTML = """<!DOCTYPE html>
     } else if (BG_STYLE === "ocean") {
       ctx.strokeStyle = ACCENT_COLOR;
       ctx.lineWidth = 2;
-      for (let y = 45; y < H; y += 52) {
+      for (let y = 40; y < H; y += 54) {
         ctx.beginPath();
         for (let x = 0; x <= W; x += 20) {
-          const wy = y + Math.sin(x * 0.03 + pulseTime * 0.4 + y * 0.05) * 6;
+          const wy = y + Math.sin(x * 0.03 + pulseTime * 0.5 + y * 0.05) * 6;
           if (x === 0) ctx.moveTo(x, wy);
           else ctx.lineTo(x, wy);
         }
@@ -646,7 +602,7 @@ GAME_HTML = """<!DOCTYPE html>
       }
     } else if (BG_STYLE === "space") {
       for (const s of STARS) {
-        const twinkle = 0.45 + 0.55 * Math.sin(pulseTime * 0.6 + s.phase);
+        const twinkle = 0.45 + 0.55 * Math.sin(pulseTime * 0.7 + s.phase);
         ctx.fillStyle = `rgba(248, 250, 252, ${twinkle.toFixed(2)})`;
         ctx.beginPath();
         ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
@@ -655,7 +611,7 @@ GAME_HTML = """<!DOCTYPE html>
     } else if (BG_STYLE === "circuit") {
       ctx.strokeStyle = ACCENT_COLOR;
       ctx.lineWidth = 1.5;
-      const step = 56;
+      const step = 52;
       for (let x = step; x < W; x += step) {
         ctx.beginPath();
         ctx.moveTo(x, 0);
@@ -668,130 +624,99 @@ GAME_HTML = """<!DOCTYPE html>
         ctx.lineTo(W, y);
         ctx.stroke();
       }
-      ctx.fillStyle = ACCENT_COLOR;
-      for (let x = step; x < W; x += step) {
-        for (let y = step; y < H; y += step) {
-          ctx.beginPath();
-          ctx.arc(x, y, 3.2, 0, Math.PI * 2);
-          ctx.fill();
-        }
-      }
     } else {
       ctx.strokeStyle = ACCENT_COLOR;
       ctx.lineWidth = 1;
-      const grid = 40;
-      for (let x = grid; x < W; x += grid) {
+      for (let i = 1; i < 4; i++) {
         ctx.beginPath();
-        ctx.moveTo(x, 0);
-        ctx.lineTo(x, H);
-        ctx.stroke();
-      }
-      for (let y = grid; y < H; y += grid) {
-        ctx.beginPath();
-        ctx.moveTo(0, y);
-        ctx.lineTo(W, y);
+        ctx.moveTo(i * LANE_W, 0);
+        ctx.lineTo(i * LANE_W, H);
         ctx.stroke();
       }
     }
-  }
-
-  function drawPacManHead(x, y, r) {
-    const mouthOpen = 0.22 + Math.abs(Math.sin(pulseTime * 1.4)) * 0.42;
-
-    ctx.save();
-    ctx.translate(x, y);
-    ctx.rotate(angle);
-
-    if (PAC_STYLE === "neon") {
-      ctx.shadowColor = PAC_COLOR;
-      ctx.shadowBlur = 18;
-    }
-
-    ctx.fillStyle = PAC_COLOR;
-    ctx.beginPath();
-    ctx.moveTo(0, 0);
-    ctx.arc(0, 0, r, mouthOpen, Math.PI * 2 - mouthOpen);
-    ctx.closePath();
-    ctx.fill();
-
-    if (PAC_STYLE === "neon") {
-      ctx.shadowBlur = 0;
-      ctx.strokeStyle = "#ffffff";
-      ctx.lineWidth = 2;
-      ctx.stroke();
-    }
-
-    if (PAC_STYLE === "robot") {
-      ctx.fillStyle = "#0f172a";
-      ctx.fillRect(r * 0.12, -r * 0.52, r * 0.34, r * 0.24);
-      ctx.fillStyle = "#38bdf8";
-      ctx.fillRect(r * 0.18, -r * 0.46, r * 0.22, r * 0.12);
-    } else {
-      ctx.fillStyle = "#0f172a";
-      ctx.beginPath();
-      ctx.arc(r * 0.15, -r * 0.48, Math.max(2.6, r * 0.15), 0, Math.PI * 2);
-      ctx.fill();
-    }
-
-    if (PAC_STYLE === "king") {
-      ctx.fillStyle = "#facc15";
-      ctx.strokeStyle = "#92400e";
-      ctx.lineWidth = 1.5;
-      ctx.beginPath();
-      ctx.moveTo(-r * 0.35, -r * 0.78);
-      ctx.lineTo(-r * 0.22, -r * 1.25);
-      ctx.lineTo(0, -r * 0.96);
-      ctx.lineTo(r * 0.22, -r * 1.25);
-      ctx.lineTo(r * 0.35, -r * 0.78);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-    }
-
-    ctx.restore();
   }
 
   function draw() {
     drawBackground();
 
-    const pulse = Math.sin(pulseTime) * 4;
+    LANES.forEach((lane, idx) => {
+      const lx = idx * LANE_W;
+      ctx.strokeStyle = ACCENT_COLOR;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(lx, 0);
+      ctx.lineTo(lx, H);
+      ctx.stroke();
+
+      if (flashLane[lane] > 0) {
+        ctx.fillStyle = `rgba(255, 255, 255, ${(flashLane[lane] * 0.14).toFixed(3)})`;
+        ctx.fillRect(lx, 0, LANE_W, H);
+      }
+
+      const cx = lx + LANE_W / 2;
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(cx, HIT_Y, 26, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(15, 23, 42, 0.72)";
+      ctx.fill();
+      ctx.lineWidth = 2.5;
+      ctx.strokeStyle = COLORS[lane];
+      ctx.stroke();
+
+      ctx.font = "bold 24px Arial";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillStyle = COLORS[lane];
+      ctx.fillText(SYMBOLS[lane], cx, HIT_Y + 1);
+      ctx.restore();
+    });
+
     ctx.save();
+    ctx.strokeStyle = COLORS.line;
+    ctx.lineWidth = 2;
+    ctx.setLineDash([8, 6]);
     ctx.beginPath();
-    ctx.arc(item.x, item.y, ITEM_RADIUS + 8 + pulse, 0, Math.PI * 2);
-    ctx.fillStyle = "rgba(255, 255, 255, 0.22)";
-    ctx.fill();
-
-    ctx.beginPath();
-    ctx.arc(item.x, item.y, ITEM_RADIUS + 2, 0, Math.PI * 2);
-    ctx.fillStyle = "rgba(255, 255, 255, 0.95)";
-    ctx.fill();
-    ctx.lineWidth = 3;
-    ctx.strokeStyle = "#facc15";
+    ctx.moveTo(0, HIT_Y);
+    ctx.lineTo(W, HIT_Y);
     ctx.stroke();
-
-    ctx.font = "34px Arial";
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.fillText(item.emoji, item.x, item.y + 2);
     ctx.restore();
 
-    for (let i = trail.length - 1; i >= 1; i--) {
-      const seg = trail[i];
-      const t = i / Math.max(trail.length - 1, 1);
-      const r = Math.max(5, (BASE_RADIUS * 0.58) * (1 - t * 0.45));
-      ctx.fillStyle = i % 2 === 0 ? PAC_TAIL : PAC_GLOW;
+    for (const n of notes) {
+      const col = COLORS[n.lane];
+      ctx.save();
       ctx.beginPath();
-      ctx.arc(seg.x, seg.y, r, 0, Math.PI * 2);
+      ctx.arc(n.x, n.y, 25, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(255, 255, 255, 0.94)";
       ctx.fill();
+      ctx.lineWidth = 3.5;
+      ctx.strokeStyle = col;
+      ctx.stroke();
+
+      ctx.font = "bold 25px Arial";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillStyle = "#0f172a";
+      ctx.fillText(SYMBOLS[n.lane], n.x, n.y + 1);
+      ctx.restore();
     }
 
-    const head = trail[0];
-    const headRadius = BASE_RADIUS + Math.min(score * 0.45, 10);
-    drawPacManHead(head.x, head.y, headRadius);
+    for (const fx of effects) {
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, fx.alpha);
+      ctx.font = "bold 16px Arial";
+      ctx.textAlign = "center";
+      ctx.fillStyle = fx.color;
+      ctx.fillText(fx.text, fx.x, fx.y);
+      ctx.restore();
+    }
   }
 
-  function loop() {
-    update();
+  function loop(now) {
+    const dt = Math.min(32, now - lastFrameTime);
+    lastFrameTime = now;
+    const dtFactor = dt / 16.67;
+
+    update(now, dtFactor);
     draw();
     if (!isGameOver) {
       animId = requestAnimationFrame(loop);
@@ -799,7 +724,6 @@ GAME_HTML = """<!DOCTYPE html>
   }
 
   restartBtn.addEventListener("click", initGame);
-
   initGame();
 </script>
 </body>
@@ -808,14 +732,18 @@ GAME_HTML = """<!DOCTYPE html>
 
 rendered_html = (
     GAME_HTML
-    .replace("__PAC_COLOR__", c["main"])
-    .replace("__PAC_GLOW__", c["glow"])
-    .replace("__PAC_TAIL__", c["tail"])
-    .replace("__PAC_STYLE__", style_key)
-    .replace("__BG_STYLE__", f["style"])
-    .replace("__BG_COLOR__", f["bg"])
-    .replace("__ACCENT_COLOR__", f["accent"])
-    .replace("__BORDER_COLOR__", f["border"])
+    .replace("__COLOR_LEFT__", e_cfg["left"])
+    .replace("__COLOR_DOWN__", e_cfg["down"])
+    .replace("__COLOR_UP__", e_cfg["up"])
+    .replace("__COLOR_RIGHT__", e_cfg["right"])
+    .replace("__COLOR_LINE__", e_cfg["line"])
+    .replace("__BG_STYLE__", f_cfg["style"])
+    .replace("__BG_COLOR__", f_cfg["bg"])
+    .replace("__ACCENT_COLOR__", f_cfg["accent"])
+    .replace("__BORDER_COLOR__", f_cfg["border"])
+    .replace("__BASE_SPEED__", str(r_cfg["base_speed"]))
+    .replace("__SPAWN_MS__", str(r_cfg["spawn_ms"]))
+    .replace("__SPEED_STEP__", str(r_cfg["speed_step"]))
 )
 
-components.html(rendered_html, height=700, scrolling=False)
+components.html(rendered_html, height=660, scrolling=False)
