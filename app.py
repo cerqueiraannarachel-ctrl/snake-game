@@ -2,7 +2,7 @@ import streamlit as st
 import streamlit.components.v1 as components
 
 st.set_page_config(
-    page_title="Duelo de Setinhas — Dueto | Streamlit",
+    page_title="Duelo de Setinhas — Dueto Cartoon | Streamlit",
     page_icon="⭐",
     layout="centered",
 )
@@ -21,8 +21,8 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
-st.title("⭐ Duelo de Setinhas — Dueto")
-st.caption("Cante em dueto com o oponente por **1:50**! Controle apenas o personagem da **direita** com as **setinhas do teclado** (⬅ ⬇ ⬆ ➡). Acerto perfeito = **100 pontos**.")
+st.title("⭐ Duelo de Setinhas — Dueto Cartoon")
+st.caption("Cante em dueto por **1:50** contra personagens inspirados em **Bob Esponja**, **Tom e Jerry** e **O Incrível Mundo de Gumball**! Controle o personagem da **direita** com as **setinhas do teclado** (⬅ ⬇ ⬆ ➡). Acerto perfeito = **100 pontos**.")
 
 GAME_HTML = """<!DOCTYPE html>
 <html lang="pt-BR">
@@ -270,15 +270,14 @@ GAME_HTML = """<!DOCTYPE html>
     <button id="pauseBtn" class="btn-pause-corner hidden" type="button">⏸ Pausar</button>
 
     <div id="startMenu" class="menu-overlay">
-      <h2>🎤 Dueto Musical — 1:50</h2>
+      <h2>🎤 Dueto Cartoon — 1:50</h2>
       <div class="menu-grid">
         <div class="field-group">
-          <label for="opponentSelect">Escolha o oponente e o cenário (apenas você joga à direita com as setinhas):</label>
+          <label for="opponentSelect">Escolha o oponente e o cenário (você joga à direita com as setinhas):</label>
           <select id="opponentSelect">
-            <option value="street">Cantor das Ruas (Cenário Ruas da Cidade)</option>
-            <option value="robot">Robô Cyber-Star (Cenário Futurista)</option>
-            <option value="forest">Guardião da Floresta (Cenário Floresta Encantada)</option>
-            <option value="beach">Astro da Praia (Cenário Praia Ensolarada)</option>
+            <option value="spongebob">Bob Esponja (Cenário Fenda do Biquíni)</option>
+            <option value="tomjerry">Tom e Jerry (Cenário Sala da Casa)</option>
+            <option value="gumball">Gumball (Cenário Ruas de Elmore)</option>
           </select>
         </div>
 
@@ -367,6 +366,12 @@ GAME_HTML = """<!DOCTYPE html>
     hard: { label: "Difícil", speedPxPerSec: 320, stepMs: 580 }
   };
 
+  const OPPONENT_NAMES = {
+    spongebob: "BOB ESPONJA",
+    tomjerry: "TOM & JERRY",
+    gumball: "GUMBALL"
+  };
+
   const PHRASES = [
     { lane: "left", freq: 261.63 },
     { lane: "left", freq: 261.63 },
@@ -399,13 +404,15 @@ GAME_HTML = """<!DOCTYPE html>
         schedule.push({
           timeMs: t,
           singer: turn,
+          isTurnStart: i === 0,
           lane: base.lane,
           freq: base.freq,
           y: H + 36,
           hit: false,
           missed: false,
           cpuSang: false,
-          _spawned: false
+          _spawned: false,
+          _announced: false
         });
         phraseIdx += 1;
         t += stepMs;
@@ -422,7 +429,7 @@ GAME_HTML = """<!DOCTYPE html>
   }
 
   let gameState = "menu";
-  let chosenOpponent = "street";
+  let chosenOpponent = "spongebob";
   let chosenSpeedKey = "easy";
   let schedule = [];
   let activeNotes = [];
@@ -438,6 +445,7 @@ GAME_HTML = """<!DOCTYPE html>
   let goodHits = 0;
   let missedNotes = 0;
 
+  let yourTurnBanner = 0; // timer em segundos para mostrar "SUA VEZ!"
   let playerPose = { lane: "down", anim: 0, flash: 0, sing: 0 };
   let opponentPose = { lane: "up", anim: 0, sing: 0 };
   let currentTurnLabel = "Dueto";
@@ -509,6 +517,7 @@ GAME_HTML = """<!DOCTYPE html>
     elapsedMs = 0;
     pauseStartedAt = 0;
     grooveTime = 0;
+    yourTurnBanner = 0;
     currentTurnLabel = "Vez do Oponente";
     playerPose = { lane: "down", anim: 0, flash: 0, sing: 0 };
     opponentPose = { lane: "up", anim: 0, sing: 0 };
@@ -631,6 +640,12 @@ GAME_HTML = """<!DOCTYPE html>
     const travelTimeMs = ((H - TARGET_Y) / cfg.speedPxPerSec) * 1000;
 
     for (const item of schedule) {
+      // Dispara o aviso "SUA VEZ!" ~1.25s antes da primeira nota do jogador chegar no alvo
+      if (item.singer === "player" && item.isTurnStart && !item._announced && elapsedMs >= item.timeMs - 1250) {
+        item._announced = true;
+        yourTurnBanner = 1.2;
+      }
+
       if (!item._spawned && elapsedMs >= item.timeMs - travelTimeMs) {
         item._spawned = true;
         const laneIdx = LANES.indexOf(item.lane);
@@ -642,6 +657,7 @@ GAME_HTML = """<!DOCTYPE html>
       }
     }
 
+    if (yourTurnBanner > 0) yourTurnBanner = Math.max(0, yourTurnBanner - dtSec);
     if (playerPose.anim > 0) playerPose.anim = Math.max(0, playerPose.anim - 4.2 * dtSec);
     if (playerPose.flash > 0) playerPose.flash = Math.max(0, playerPose.flash - 5.2 * dtSec);
     if (playerPose.sing > 0) playerPose.sing = Math.max(0, playerPose.sing - 2.6 * dtSec);
@@ -664,7 +680,7 @@ GAME_HTML = """<!DOCTYPE html>
             effects.push({ x: n.x, y: TARGET_Y + 26, text: "♪", color: "#c084fc", alpha: 1 });
           }
         } else {
-          currentTurnLabel = "Sua Vez (Direita)";
+          currentTurnLabel = "SUA VEZ!";
           if (n.y < TARGET_Y - HIT_TOLERANCE - 10) {
             n.missed = true;
             missedNotes += 1;
@@ -715,138 +731,130 @@ GAME_HTML = """<!DOCTYPE html>
   }
 
   function drawOpponentBackground() {
-    if (chosenOpponent === "robot") {
+    if (chosenOpponent === "spongebob") {
+      // Fenda do Biquíni (fundo do mar com bolhas e areia)
       const grad = ctx.createLinearGradient(0, 0, 0, H);
-      grad.addColorStop(0, "#051024");
-      grad.addColorStop(1, "#0f294a");
+      grad.addColorStop(0, "#0369a1");
+      grad.addColorStop(0.75, "#0ea5e9");
+      grad.addColorStop(1, "#0284c7");
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, W, H);
 
-      ctx.strokeStyle = "rgba(56, 189, 248, 0.18)";
-      ctx.lineWidth = 1.5;
-      for (let x = 0; x <= W; x += 48) {
+      // Flores no céu do mar
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.25)";
+      ctx.lineWidth = 4;
+      for (const [fx, fy] of [[75, 95], [160, 175], [580, 120], [645, 210]]) {
         ctx.beginPath();
-        ctx.moveTo(x, 0);
-        ctx.lineTo(x, H);
-        ctx.stroke();
-      }
-      for (let y = 0; y <= H; y += 48) {
-        ctx.beginPath();
-        ctx.moveTo(0, y);
-        ctx.lineTo(W, y);
+        ctx.arc(fx, fy, 16, 0, Math.PI * 2);
         ctx.stroke();
       }
 
-      ctx.fillStyle = "#082f49";
-      ctx.fillRect(28, H - 230, 52, 144);
-      ctx.fillRect(142, H - 195, 46, 109);
-      ctx.fillStyle = "#38bdf8";
-      ctx.fillRect(42, H - 205, 8, 18);
-      ctx.fillRect(158, H - 170, 8, 16);
+      // Bolhas subindo
+      ctx.fillStyle = "rgba(255, 255, 255, 0.22)";
+      const bubbleY = (grooveTime * 18) % H;
+      for (let i = 0; i < 6; i++) {
+        const bx = 40 + i * 115;
+        const by = (H - bubbleY - i * 85 + H * 2) % H;
+        ctx.beginPath();
+        ctx.arc(bx, by, 7 + (i % 3) * 3, 0, Math.PI * 2);
+        ctx.fill();
+      }
 
-      ctx.fillStyle = "#162033";
-      ctx.fillRect(0, H - 86, W, 86);
-      ctx.strokeStyle = "#38bdf8";
+      // Casa abacaxi ao fundo à esquerda
+      ctx.fillStyle = "#f97316";
+      ctx.strokeStyle = "#090d16";
       ctx.lineWidth = 3;
       ctx.beginPath();
-      ctx.moveTo(0, H - 86);
-      ctx.lineTo(W, H - 86);
+      ctx.ellipse(78, H - 135, 36, 52, 0, 0, Math.PI * 2);
+      ctx.fill();
       ctx.stroke();
-    } else if (chosenOpponent === "forest") {
-      const grad = ctx.createLinearGradient(0, 0, 0, H);
-      grad.addColorStop(0, "#07261d");
-      grad.addColorStop(1, "#14532d");
-      ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, W, H);
-
-      ctx.fillStyle = "rgba(190, 242, 100, 0.16)";
-      ctx.beginPath();
-      ctx.arc(115, 115, 58, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.fillStyle = "#5c3a21";
-      ctx.fillRect(48, H - 185, 22, 99);
-      ctx.fillRect(152, H - 165, 18, 79);
-
-      ctx.fillStyle = "#16a34a";
-      ctx.beginPath();
-      ctx.arc(59, H - 200, 36, 0, Math.PI * 2);
-      ctx.arc(161, H - 178, 30, 0, Math.PI * 2);
-      ctx.fill();
-
       ctx.fillStyle = "#22c55e";
       ctx.beginPath();
-      ctx.arc(48, H - 192, 24, 0, Math.PI * 2);
-      ctx.arc(70, H - 192, 24, 0, Math.PI * 2);
+      ctx.moveTo(78, H - 185);
+      ctx.lineTo(54, H - 220);
+      ctx.lineTo(78, H - 200);
+      ctx.lineTo(102, H - 220);
+      ctx.closePath();
       ctx.fill();
+      ctx.stroke();
 
-      ctx.fillStyle = "#15803d";
+      // Areia
+      ctx.fillStyle = "#fde68a";
       ctx.fillRect(0, H - 86, W, 86);
-      ctx.strokeStyle = "#4ade80";
+      ctx.strokeStyle = "#eab308";
       ctx.lineWidth = 3;
       ctx.beginPath();
       ctx.moveTo(0, H - 86);
       ctx.lineTo(W, H - 86);
       ctx.stroke();
-    } else if (chosenOpponent === "beach") {
+    } else if (chosenOpponent === "tomjerry") {
+      // Sala da casa clássica (Tom & Jerry)
       const grad = ctx.createLinearGradient(0, 0, 0, H);
-      grad.addColorStop(0, "#0284c7");
-      grad.addColorStop(0.58, "#7dd3fc");
-      grad.addColorStop(0.62, "#0ea5e9");
-      grad.addColorStop(1, "#38bdf8");
+      grad.addColorStop(0, "#7c2d12");
+      grad.addColorStop(1, "#b45309");
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, W, H);
 
-      ctx.fillStyle = "#fde047";
+      // Rodapé de madeira
+      ctx.fillStyle = "#fef3c7";
+      ctx.fillRect(0, H - 110, W, 24);
+      ctx.strokeStyle = "#78350f";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(0, H - 110, W, 24);
+
+      // Toca do Jerry na parede
+      ctx.fillStyle = "#1c1917";
       ctx.beginPath();
-      ctx.arc(105, 95, 34, 0, Math.PI * 2);
+      ctx.arc(62, H - 86, 20, Math.PI, 0);
       ctx.fill();
 
-      ctx.strokeStyle = "rgba(255, 255, 255, 0.55)";
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.moveTo(0, H - 115);
-      ctx.quadraticCurveTo(60, H - 124, 120, H - 115);
-      ctx.quadraticCurveTo(180, H - 106, 230, H - 115);
-      ctx.stroke();
-
-      ctx.fillStyle = "#fde68a";
+      // Piso de madeira
+      ctx.fillStyle = "#92400e";
       ctx.fillRect(0, H - 86, W, 86);
-      ctx.strokeStyle = "#f59e0b";
+      ctx.strokeStyle = "#451a03";
       ctx.lineWidth = 3;
       ctx.beginPath();
       ctx.moveTo(0, H - 86);
       ctx.lineTo(W, H - 86);
       ctx.stroke();
     } else {
+      // Ruas de Elmore (O Incrível Mundo de Gumball)
       const grad = ctx.createLinearGradient(0, 0, 0, H);
-      grad.addColorStop(0, "#1e1b4b");
-      grad.addColorStop(1, "#312e81");
+      grad.addColorStop(0, "#38bdf8");
+      grad.addColorStop(0.68, "#bae6fd");
+      grad.addColorStop(1, "#e0f2fe");
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, W, H);
 
-      ctx.fillStyle = "#1e293b";
-      ctx.fillRect(24, H - 225, 58, 139);
-      ctx.fillRect(92, H - 180, 48, 94);
-      ctx.fillRect(150, H - 210, 52, 124);
-
-      ctx.fillStyle = "#facc15";
-      ctx.fillRect(36, H - 202, 10, 12);
-      ctx.fillRect(58, H - 202, 10, 12);
-      ctx.fillRect(162, H - 185, 10, 12);
-
-      ctx.fillStyle = "#1f2937";
-      ctx.fillRect(0, H - 86, W, 86);
-      ctx.strokeStyle = "#facc15";
-      ctx.lineWidth = 3;
-      ctx.setLineDash([16, 12]);
+      // Nuvens fofas
+      ctx.fillStyle = "#ffffff";
       ctx.beginPath();
-      ctx.moveTo(16, H - 43);
-      ctx.lineTo(210, H - 43);
-      ctx.moveTo(510, H - 43);
-      ctx.lineTo(704, H - 43);
+      ctx.arc(90, 95, 24, 0, Math.PI * 2);
+      ctx.arc(118, 92, 28, 0, Math.PI * 2);
+      ctx.arc(146, 98, 22, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Casas coloridas de Elmore
+      ctx.fillStyle = "#fb7185";
+      ctx.strokeStyle = "#090d16";
+      ctx.lineWidth = 3;
+      ctx.fillRect(28, H - 175, 76, 89);
+      ctx.strokeRect(28, H - 175, 76, 89);
+      ctx.fillStyle = "#4ade80";
+      ctx.fillRect(118, H - 155, 68, 69);
+      ctx.strokeRect(118, H - 155, 68, 69);
+
+      // Calçada e grama
+      ctx.fillStyle = "#22c55e";
+      ctx.fillRect(0, H - 96, W, 16);
+      ctx.fillStyle = "#94a3b8";
+      ctx.fillRect(0, H - 80, W, 80);
+      ctx.strokeStyle = "#475569";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(0, H - 80);
+      ctx.lineTo(W, H - 80);
       ctx.stroke();
-      ctx.setLineDash([]);
     }
   }
 
@@ -858,9 +866,9 @@ GAME_HTML = """<!DOCTYPE html>
     const armSwing = Math.sin(grooveTime + 1.1) * 5 + (opponentPose.lane === "up" ? -8 * pulse : 0);
 
     ctx.save();
-    ctx.fillStyle = "rgba(0, 0, 0, 0.45)";
+    ctx.fillStyle = "rgba(0, 0, 0, 0.38)";
     ctx.beginPath();
-    ctx.ellipse(x + motion.dx * 0.5, y + 42, 32, 8, 0, 0, Math.PI * 2);
+    ctx.ellipse(x + motion.dx * 0.5, y + 42, 34, 8, 0, 0, Math.PI * 2);
     ctx.fill();
 
     ctx.translate(x + motion.dx, y + motion.dy - idleBob);
@@ -869,240 +877,257 @@ GAME_HTML = """<!DOCTYPE html>
 
     ctx.strokeStyle = "#090d16";
     ctx.lineWidth = 4;
-    ctx.fillStyle = chosenOpponent === "robot" ? "#1e293b" : chosenOpponent === "forest" ? "#78350f" : chosenOpponent === "beach" ? "#0369a1" : "#1e1b4b";
-    ctx.beginPath();
-    ctx.roundRect(-17, 16, 12, 18, 5);
-    ctx.roundRect(5, 16, 12, 18, 5);
-    ctx.fill();
-    ctx.stroke();
 
-    ctx.fillStyle = chosenOpponent === "robot" ? "#38bdf8" : chosenOpponent === "forest" ? "#a3e635" : chosenOpponent === "beach" ? "#fb923c" : "#ec4899";
-    ctx.beginPath();
-    ctx.ellipse(-11, 35, 11, 6.5, 0, 0, Math.PI * 2);
-    ctx.ellipse(11, 35, 11, 6.5, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-
-    ctx.strokeStyle = "#090d16";
-    ctx.lineWidth = 8;
-    ctx.lineCap = "round";
-    ctx.beginPath();
-    ctx.moveTo(-20, -6);
-    ctx.lineTo(-32, 6 + armSwing);
-    ctx.stroke();
-
-    ctx.strokeStyle = chosenOpponent === "robot" ? "#0284c7" : chosenOpponent === "forest" ? "#15803d" : chosenOpponent === "beach" ? "#f97316" : "#7e22ce";
-    ctx.lineWidth = 4.5;
-    ctx.beginPath();
-    ctx.moveTo(-20, -6);
-    ctx.lineTo(-32, 6 + armSwing);
-    ctx.stroke();
-
-    if (chosenOpponent === "robot") {
-      ctx.fillStyle = "#0284c7";
-      ctx.strokeStyle = "#090d16";
-      ctx.lineWidth = 4;
-      ctx.beginPath();
-      ctx.roundRect(-24, -15, 48, 36, 12);
-      ctx.fill();
-      ctx.stroke();
-
-      ctx.fillStyle = "#38bdf8";
-      ctx.beginPath();
-      ctx.roundRect(-8, -12, 16, 28, 5);
-      ctx.fill();
-      ctx.stroke();
-
+    if (chosenOpponent === "spongebob") {
+      // Pernas amarelas finas e sapatos pretos
       ctx.fillStyle = "#facc15";
-      ctx.beginPath();
-      ctx.arc(0, 2, 5, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.strokeStyle = "#090d16";
-      ctx.lineWidth = 4;
-      ctx.beginPath();
-      ctx.moveTo(0, -52);
-      ctx.lineTo(0, -68);
-      ctx.stroke();
-      ctx.fillStyle = "#fb7185";
-      ctx.beginPath();
-      ctx.arc(0, -72, 7.5, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-
-      ctx.fillStyle = "#f1f5f9";
-      ctx.strokeStyle = "#090d16";
-      ctx.lineWidth = 4;
-      ctx.beginPath();
-      ctx.roundRect(-22, -53, 44, 35, 14);
-      ctx.fill();
-      ctx.stroke();
-
-      ctx.fillStyle = "#0f172a";
-      ctx.beginPath();
-      ctx.roundRect(-16, -44, 32, 16, 7);
-      ctx.fill();
-
-      ctx.fillStyle = "#38bdf8";
-      ctx.beginPath();
-      ctx.arc(-7, -36, 5.2, 0, Math.PI * 2);
-      ctx.arc(7, -36, 5.2, 0, Math.PI * 2);
-      ctx.fill();
-    } else if (chosenOpponent === "forest") {
-      ctx.fillStyle = "#15803d";
-      ctx.strokeStyle = "#090d16";
-      ctx.lineWidth = 4;
-      ctx.beginPath();
-      ctx.roundRect(-24, -15, 48, 36, 12);
-      ctx.fill();
-      ctx.stroke();
-
-      ctx.fillStyle = "#bef264";
-      ctx.beginPath();
-      ctx.arc(0, 2, 7, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.fillStyle = "#86efac";
-      ctx.strokeStyle = "#090d16";
-      ctx.lineWidth = 4;
-      ctx.beginPath();
-      ctx.arc(0, -34, 20, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-
-      ctx.fillStyle = "#22c55e";
-      ctx.beginPath();
-      ctx.ellipse(6, -55, 11, 5.5, -0.35, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-
-      ctx.fillStyle = "#ffffff";
-      ctx.beginPath();
-      ctx.arc(-6, -35, 5.8, 0, Math.PI * 2);
-      ctx.arc(7, -35, 5.8, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
+      ctx.fillRect(-14, 18, 6, 18);
+      ctx.fillRect(8, 18, 6, 18);
       ctx.fillStyle = "#090d16";
       ctx.beginPath();
-      ctx.arc(-5, -35, 2.7, 0, Math.PI * 2);
-      ctx.arc(8, -35, 2.7, 0, Math.PI * 2);
+      ctx.ellipse(-11, 37, 10, 5.5, 0, 0, Math.PI * 2);
+      ctx.ellipse(11, 37, 10, 5.5, 0, 0, Math.PI * 2);
       ctx.fill();
 
-      ctx.fillStyle = "#14532d";
-      ctx.beginPath();
-      ctx.ellipse(1, -22, isSinging ? 6.5 : 4.5, isSinging ? 7 : 3, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-    } else if (chosenOpponent === "beach") {
-      ctx.fillStyle = "#f97316";
+      // Braço esquerdo
       ctx.strokeStyle = "#090d16";
-      ctx.lineWidth = 4;
+      ctx.lineWidth = 5;
       ctx.beginPath();
-      ctx.roundRect(-24, -15, 48, 36, 12);
-      ctx.fill();
+      ctx.moveTo(-22, -4);
+      ctx.lineTo(-34, 8 + armSwing);
       ctx.stroke();
 
-      ctx.fillStyle = "#fef08a";
-      ctx.fillRect(-6, -13, 12, 33);
-
-      ctx.fillStyle = "#fed7aa";
-      ctx.strokeStyle = "#090d16";
-      ctx.lineWidth = 4;
-      ctx.beginPath();
-      ctx.arc(0, -34, 20, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-
+      // Corpo quadrado esponja amarelo
       ctx.fillStyle = "#facc15";
+      ctx.strokeStyle = "#090d16";
+      ctx.lineWidth = 4;
       ctx.beginPath();
-      ctx.roundRect(-24, -50, 48, 7, 3);
+      ctx.roundRect(-24, -42, 48, 48, 8);
       ctx.fill();
       ctx.stroke();
 
+      // Poros verdes da esponja
+      ctx.fillStyle = "#ca8a04";
+      ctx.beginPath();
+      ctx.arc(-15, -30, 3.5, 0, Math.PI * 2);
+      ctx.arc(16, -24, 3, 0, Math.PI * 2);
+      ctx.arc(-14, -10, 2.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Camisa branca, gravata vermelha e calça marrom
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(-22, 4, 44, 11);
+      ctx.fillStyle = "#78350f";
+      ctx.fillRect(-22, 14, 44, 9);
+      ctx.strokeRect(-22, 4, 44, 19);
+      ctx.fillStyle = "#ef4444";
+      ctx.beginPath();
+      ctx.moveTo(0, 4);
+      ctx.lineTo(-5, 16);
+      ctx.lineTo(0, 21);
+      ctx.lineTo(5, 16);
+      ctx.closePath();
+      ctx.fill();
+
+      // Olhos grandes azuis
       ctx.fillStyle = "#ffffff";
       ctx.beginPath();
-      ctx.arc(-6, -34, 5.8, 0, Math.PI * 2);
-      ctx.arc(7, -34, 5.8, 0, Math.PI * 2);
+      ctx.arc(-8, -24, 9, 0, Math.PI * 2);
+      ctx.arc(8, -24, 9, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
+      ctx.fillStyle = "#38bdf8";
+      ctx.beginPath();
+      ctx.arc(-8, -24, 4.5, 0, Math.PI * 2);
+      ctx.arc(8, -24, 4.5, 0, Math.PI * 2);
+      ctx.fill();
       ctx.fillStyle = "#090d16";
       ctx.beginPath();
-      ctx.arc(-5, -34, 2.7, 0, Math.PI * 2);
-      ctx.arc(8, -34, 2.7, 0, Math.PI * 2);
+      ctx.arc(-8, -24, 2.2, 0, Math.PI * 2);
+      ctx.arc(8, -24, 2.2, 0, Math.PI * 2);
       ctx.fill();
 
-      ctx.fillStyle = "#7c2d12";
+      // Sorriso com dois dentinhos
+      ctx.fillStyle = "#7f1d1d";
       ctx.beginPath();
-      ctx.ellipse(1, -21, isSinging ? 6.5 : 4.5, isSinging ? 7 : 3, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-    } else {
-      ctx.fillStyle = "#7e22ce";
-      ctx.strokeStyle = "#090d16";
-      ctx.lineWidth = 4;
-      ctx.beginPath();
-      ctx.roundRect(-24, -15, 48, 36, 12);
+      ctx.ellipse(0, -6, isSinging ? 8 : 6, isSinging ? 6 : 3.5, 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
-
-      ctx.fillStyle = "#facc15";
-      ctx.fillRect(-6, -13, 12, 33);
-
-      ctx.fillStyle = "#e9d5ff";
-      ctx.strokeStyle = "#090d16";
-      ctx.lineWidth = 4;
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(-5, -9, 4, 4);
+      ctx.fillRect(1, -9, 4, 4);
+    } else if (chosenOpponent === "tomjerry") {
+      // Tom (gato cinza-azulado)
+      ctx.fillStyle = "#64748b";
       ctx.beginPath();
-      ctx.arc(0, -34, 20, 0, Math.PI * 2);
+      ctx.roundRect(-16, 16, 11, 18, 5);
+      ctx.roundRect(5, 16, 11, 18, 5);
       ctx.fill();
       ctx.stroke();
 
-      ctx.fillStyle = "#ec4899";
+      ctx.fillStyle = "#f8fafc";
       ctx.beginPath();
-      ctx.moveTo(-9, -52);
-      ctx.lineTo(0, -72);
-      ctx.lineTo(10, -52);
+      ctx.ellipse(-10, 35, 10, 5.5, 0, 0, Math.PI * 2);
+      ctx.ellipse(10, 35, 10, 5.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = "#64748b";
+      ctx.beginPath();
+      ctx.roundRect(-22, -14, 44, 34, 12);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = "#e2e8f0";
+      ctx.beginPath();
+      ctx.ellipse(0, 3, 12, 13, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Cabeça e orelhas de gato
+      ctx.fillStyle = "#64748b";
+      ctx.beginPath();
+      ctx.moveTo(-18, -42);
+      ctx.lineTo(-14, -64);
+      ctx.lineTo(-4, -48);
+      ctx.closePath();
+      ctx.moveTo(18, -42);
+      ctx.lineTo(14, -64);
+      ctx.lineTo(4, -48);
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
 
-      ctx.fillStyle = "#ffffff";
       ctx.beginPath();
-      ctx.arc(-6, -35, 5.8, 0, Math.PI * 2);
-      ctx.arc(7, -35, 5.8, 0, Math.PI * 2);
+      ctx.arc(0, -34, 19, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = "#fef08a";
+      ctx.beginPath();
+      ctx.arc(-6, -36, 5.5, 0, Math.PI * 2);
+      ctx.arc(7, -36, 5.5, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
       ctx.fillStyle = "#090d16";
       ctx.beginPath();
-      ctx.arc(-5, -35, 2.7, 0, Math.PI * 2);
-      ctx.arc(8, -35, 2.7, 0, Math.PI * 2);
+      ctx.arc(-5, -36, 2.2, 0, Math.PI * 2);
+      ctx.arc(8, -36, 2.2, 0, Math.PI * 2);
       ctx.fill();
 
-      ctx.fillStyle = "#4c0519";
+      ctx.fillStyle = "#7f1d1d";
       ctx.beginPath();
-      ctx.ellipse(1, -22, isSinging ? 6.5 : 4.5, isSinging ? 7 : 3, 0, 0, Math.PI * 2);
+      ctx.ellipse(1, -22, isSinging ? 6 : 4, isSinging ? 6 : 2.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Mini Jerry ao lado do Tom
+      ctx.save();
+      ctx.translate(-38, 22);
+      ctx.fillStyle = "#92400e";
+      ctx.beginPath();
+      ctx.arc(-5, -14, 6, 0, Math.PI * 2);
+      ctx.arc(7, -14, 6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(1, -4, 10, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      ctx.arc(-2, -6, 3, 0, Math.PI * 2);
+      ctx.arc(4, -6, 3, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    } else {
+      // Gumball (gato azul com suéter bege)
+      ctx.fillStyle = "#d97706";
+      ctx.beginPath();
+      ctx.roundRect(-15, 16, 10, 18, 4);
+      ctx.roundRect(5, 16, 10, 18, 4);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = "#38bdf8";
+      ctx.beginPath();
+      ctx.ellipse(-10, 35, 9.5, 5.5, 0, 0, Math.PI * 2);
+      ctx.ellipse(10, 35, 9.5, 5.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Suéter bege com gola listrada
+      ctx.fillStyle = "#fde68a";
+      ctx.beginPath();
+      ctx.roundRect(-21, -13, 42, 32, 10);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = "#92400e";
+      ctx.fillRect(-19, -11, 38, 5);
+
+      // Cabeça azul grande e orelhas de gato
+      ctx.fillStyle = "#38bdf8";
+      ctx.beginPath();
+      ctx.moveTo(-17, -42);
+      ctx.lineTo(-14, -62);
+      ctx.lineTo(-4, -48);
+      ctx.closePath();
+      ctx.moveTo(17, -42);
+      ctx.lineTo(14, -62);
+      ctx.lineTo(4, -48);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.ellipse(0, -33, 22, 19, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      ctx.arc(-8, -35, 7, 0, Math.PI * 2);
+      ctx.arc(8, -35, 7, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = "#090d16";
+      ctx.beginPath();
+      ctx.arc(-7, -35, 3, 0, Math.PI * 2);
+      ctx.arc(9, -35, 3, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = "#f97316";
+      ctx.beginPath();
+      ctx.arc(0, -27, 3.2, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = "#7f1d1d";
+      ctx.beginPath();
+      ctx.ellipse(0, -19, isSinging ? 6.5 : 4.5, isSinging ? 6 : 2.5, 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
     }
 
+    // Microfone na mão direita
     ctx.strokeStyle = "#090d16";
-    ctx.lineWidth = 8;
+    ctx.lineWidth = 6;
     ctx.beginPath();
-    ctx.moveTo(21, -5);
-    ctx.lineTo(31, -18 - armSwing * 0.5);
+    ctx.moveTo(22, -4);
+    ctx.lineTo(32, -16 - armSwing * 0.5);
     ctx.stroke();
-
     ctx.fillStyle = "#475569";
     ctx.strokeStyle = "#090d16";
-    ctx.lineWidth = 3;
+    ctx.lineWidth = 2.5;
     ctx.beginPath();
-    ctx.arc(33, -21 - armSwing * 0.5, 7, 0, Math.PI * 2);
+    ctx.arc(34, -19 - armSwing * 0.5, 6.5, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
 
     ctx.font = "bold 12px Arial";
     ctx.textAlign = "center";
-    ctx.fillStyle = "#e2e8f0";
-    ctx.fillText("OPONENTE", 0, 58);
+    ctx.fillStyle = "#f8fafc";
+    ctx.strokeStyle = "#090d16";
+    ctx.lineWidth = 3;
+    ctx.strokeText(OPPONENT_NAMES[chosenOpponent] || "OPONENTE", 0, 58);
+    ctx.fillText(OPPONENT_NAMES[chosenOpponent] || "OPONENTE", 0, 58);
     ctx.restore();
   }
 
@@ -1114,7 +1139,7 @@ GAME_HTML = """<!DOCTYPE html>
     const armSwing = Math.sin(grooveTime) * 5 + (playerPose.lane === "up" ? -8 * pulse : 0);
 
     ctx.save();
-    ctx.fillStyle = "rgba(0, 0, 0, 0.45)";
+    ctx.fillStyle = "rgba(0, 0, 0, 0.38)";
     ctx.beginPath();
     ctx.ellipse(x + motion.dx * 0.5, y + 42, 32, 8, 0, 0, Math.PI * 2);
     ctx.fill();
@@ -1139,29 +1164,11 @@ GAME_HTML = """<!DOCTYPE html>
     ctx.fill();
     ctx.stroke();
 
-    ctx.strokeStyle = "#090d16";
-    ctx.lineWidth = 8;
-    ctx.lineCap = "round";
-    ctx.beginPath();
-    ctx.moveTo(20, -6);
-    ctx.lineTo(32, 6 + armSwing);
-    ctx.stroke();
-
-    ctx.strokeStyle = "#ef4444";
-    ctx.lineWidth = 4.5;
-    ctx.beginPath();
-    ctx.moveTo(20, -6);
-    ctx.lineTo(32, 6 + armSwing);
-    ctx.stroke();
-
     ctx.fillStyle = "#ef4444";
-    ctx.strokeStyle = "#090d16";
-    ctx.lineWidth = 4;
     ctx.beginPath();
     ctx.roundRect(-24, -15, 48, 36, 12);
     ctx.fill();
     ctx.stroke();
-
     ctx.fillStyle = "#facc15";
     ctx.beginPath();
     ctx.roundRect(-7, -13, 14, 33, 4);
@@ -1169,18 +1176,10 @@ GAME_HTML = """<!DOCTYPE html>
     ctx.stroke();
 
     ctx.fillStyle = "#fed7aa";
-    ctx.strokeStyle = "#090d16";
-    ctx.lineWidth = 4;
     ctx.beginPath();
     ctx.arc(0, -34, 20, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
-
-    ctx.fillStyle = "rgba(251, 113, 133, 0.45)";
-    ctx.beginPath();
-    ctx.ellipse(-12, -28, 4.5, 2.8, 0, 0, Math.PI * 2);
-    ctx.ellipse(11, -28, 4.5, 2.8, 0, 0, Math.PI * 2);
-    ctx.fill();
 
     ctx.fillStyle = "#1e293b";
     ctx.beginPath();
@@ -1197,7 +1196,6 @@ GAME_HTML = """<!DOCTYPE html>
     ctx.beginPath();
     ctx.arc(0, -34, 22.5, Math.PI * 1.05, Math.PI * 1.95);
     ctx.stroke();
-
     ctx.fillStyle = "#0284c7";
     ctx.strokeStyle = "#090d16";
     ctx.lineWidth = 3;
@@ -1208,14 +1206,11 @@ GAME_HTML = """<!DOCTYPE html>
     ctx.stroke();
 
     ctx.fillStyle = "#ffffff";
-    ctx.strokeStyle = "#090d16";
-    ctx.lineWidth = 3;
     ctx.beginPath();
     ctx.arc(-7, -34, 6, 0, Math.PI * 2);
     ctx.arc(6, -34, 6, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
-
     ctx.fillStyle = "#090d16";
     ctx.beginPath();
     ctx.arc(-6, -34, 2.8, 0, Math.PI * 2);
@@ -1223,31 +1218,31 @@ GAME_HTML = """<!DOCTYPE html>
     ctx.fill();
 
     ctx.fillStyle = "#7f1d1d";
-    ctx.strokeStyle = "#090d16";
-    ctx.lineWidth = 3;
     ctx.beginPath();
     ctx.ellipse(-1, -21, isSinging ? 6.5 : 4.5, isSinging ? 7 : 2.8, 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
 
     ctx.strokeStyle = "#090d16";
-    ctx.lineWidth = 8;
+    ctx.lineWidth = 6;
     ctx.beginPath();
     ctx.moveTo(-21, -5);
     ctx.lineTo(-31, -18 - armSwing * 0.5);
     ctx.stroke();
-
     ctx.fillStyle = "#475569";
     ctx.strokeStyle = "#090d16";
-    ctx.lineWidth = 3;
+    ctx.lineWidth = 2.5;
     ctx.beginPath();
-    ctx.arc(-33, -21 - armSwing * 0.5, 7, 0, Math.PI * 2);
+    ctx.arc(-33, -21 - armSwing * 0.5, 6.5, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
 
     ctx.font = "bold 12px Arial";
     ctx.textAlign = "center";
     ctx.fillStyle = "#4ade80";
+    ctx.strokeStyle = "#090d16";
+    ctx.lineWidth = 3;
+    ctx.strokeText("VOCÊ (SETINHAS)", 0, 58);
     ctx.fillText("VOCÊ (SETINHAS)", 0, 58);
     ctx.restore();
   }
@@ -1334,6 +1329,31 @@ GAME_HTML = """<!DOCTYPE html>
 
     drawCartoonOpponent(115, H - 128);
     drawCartoonPlayer(W - 115, H - 128);
+
+    // Banner grande e chamativo "SUA VEZ!" antes das suas notas
+    if (yourTurnBanner > 0 && gameState === "playing") {
+      const alpha = Math.min(1, yourTurnBanner * 2.2);
+      const scale = 1 + Math.sin(yourTurnBanner * 12) * 0.05;
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.translate(W / 2, H / 2 - 20);
+      ctx.scale(scale, scale);
+
+      ctx.fillStyle = "rgba(15, 23, 42, 0.9)";
+      ctx.strokeStyle = "#4ade80";
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.roundRect(-122, -32, 244, 64, 16);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.font = "900 32px Arial";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillStyle = "#facc15";
+      ctx.fillText("SUA VEZ!", 0, 2);
+      ctx.restore();
+    }
   }
 
   function loop(now) {
