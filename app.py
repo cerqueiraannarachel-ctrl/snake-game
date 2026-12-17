@@ -22,7 +22,7 @@ st.markdown(
 )
 
 st.title("⭐ Duelo de Setinhas — Dueto Cartoon")
-st.caption("Cante em dueto por **1:50** com **toquinhos musicais**, batida, **double notes** e **sequências rápidas** contra personagens inspirados em **Bob Esponja**, **Tom e Jerry** e **O Incrível Mundo de Gumball**! Controle o personagem da **direita** com as **setinhas do teclado** (⬅ ⬇ ⬆ ➡). Acerto perfeito = **100 pontos**.")
+st.caption("Cante em dueto por **1:50** com **música bem mais alta**, toquinhos, batida, **double notes** e **sequências rápidas** contra personagens inspirados em **Bob Esponja**, **Tom e Jerry** e **O Incrível Mundo de Gumball**! Controle o personagem da **direita** com as **setinhas do teclado** (⬅ ⬇ ⬆ ➡). Acerto perfeito = **100 pontos**.")
 
 GAME_HTML = """<!DOCTYPE html>
 <html lang="pt-BR">
@@ -278,7 +278,7 @@ GAME_HTML = """<!DOCTYPE html>
       <span>Vel:</span>
       <span id="hudSpeed" class="info-badge">-</span>
     </div>
-    <button id="soundToggleBtn" class="btn-sound" type="button">🔊 Som: ON</button>
+    <button id="soundToggleBtn" class="btn-sound" type="button">🔊 Som: ALTO</button>
   </div>
 
   <div id="stageBox" class="stage" tabindex="0">
@@ -448,7 +448,9 @@ GAME_HTML = """<!DOCTYPE html>
     ["left", "right"],
     ["down", "up"],
     ["left", "up"],
-    ["down", "right"]
+    ["down", "right"],
+    ["left", "down"],
+    ["up", "right"]
   ];
 
   const BASS_PATTERN = [130.81, 146.83, 164.81, 196.00];
@@ -463,13 +465,13 @@ GAME_HTML = """<!DOCTYPE html>
     let turnCounter = 0;
 
     while (t < activeEndMs) {
-      const notesInTurn = speedKey === "hard" ? 6 : 4;
+      const notesInTurn = speedKey === "hard" ? 8 : 4;
       for (let i = 0; i < notesInTurn && t < activeEndMs; i++) {
         const base = phrase[phraseIdx % phrase.length];
         let lanesToSpawn = [base.lane];
 
         if (speedKey === "hard") {
-          if (i === 2 || i === 5) {
+          if (i === 2 || i === 5 || i === 7) {
             const combo = DOUBLE_COMBOS[(phraseIdx + turnCounter) % DOUBLE_COMBOS.length];
             lanesToSpawn = combo;
           } else {
@@ -494,8 +496,8 @@ GAME_HTML = """<!DOCTYPE html>
         }
 
         phraseIdx += 1;
-        if (speedKey === "hard" && i % 2 === 1) {
-          t += Math.round(stepMs * 0.65);
+        if (speedKey === "hard" && (i === 1 || i === 3 || i === 4 || i === 6)) {
+          t += Math.round(stepMs * 0.5);
         } else {
           t += stepMs;
         }
@@ -507,7 +509,7 @@ GAME_HTML = """<!DOCTYPE html>
       } else {
         turn = turn === "opponent" ? "player" : "opponent";
       }
-      t += Math.round(stepMs * 0.35);
+      t += Math.round(stepMs * 0.3);
     }
     return schedule;
   }
@@ -539,183 +541,211 @@ GAME_HTML = """<!DOCTYPE html>
   let currentTurnLabel = "Dueto";
   let animId = null;
   let audioCtx = null;
+  let masterNode = null;
 
   function ensureAudio() {
     if (!soundEnabled) return null;
     try {
       if (!audioCtx) {
         const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-        if (AudioContextClass) audioCtx = new AudioContextClass();
+        if (AudioContextClass) {
+          audioCtx = new AudioContextClass();
+          const compressor = audioCtx.createDynamicsCompressor();
+          compressor.threshold.value = -12;
+          compressor.knee.value = 18;
+          compressor.ratio.value = 6;
+          compressor.attack.value = 0.005;
+          compressor.release.value = 0.15;
+
+          masterNode = audioCtx.createGain();
+          masterNode.gain.value = 2.4;
+          masterNode.connect(compressor);
+          compressor.connect(audioCtx.destination);
+        }
       }
       if (audioCtx && audioCtx.state === "suspended") {
         audioCtx.resume();
       }
-      return audioCtx;
+      return masterNode || (audioCtx ? audioCtx.destination : null);
     } catch (e) {
       return null;
     }
   }
 
-  function playKick(ctxAudio) {
-    const t = ctxAudio.currentTime;
-    const osc = ctxAudio.createOscillator();
-    const gain = ctxAudio.createGain();
+  function playKick(outNode) {
+    const t = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
     osc.type = "sine";
-    osc.frequency.setValueAtTime(145, t);
-    osc.frequency.exponentialRampToValueAtTime(42, t + 0.14);
-    gain.gain.setValueAtTime(0.18, t);
-    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
+    osc.frequency.setValueAtTime(150, t);
+    osc.frequency.exponentialRampToValueAtTime(42, t + 0.15);
+    gain.gain.setValueAtTime(0.34, t);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.17);
     osc.connect(gain);
-    gain.connect(ctxAudio.destination);
+    gain.connect(outNode);
     osc.start(t);
-    osc.stop(t + 0.17);
+    osc.stop(t + 0.18);
   }
 
-  function playHiHat(ctxAudio) {
-    const t = ctxAudio.currentTime;
-    const bufferSize = Math.floor(ctxAudio.sampleRate * 0.045);
-    const buffer = ctxAudio.createBuffer(1, bufferSize, ctxAudio.sampleRate);
+  function playHiHat(outNode) {
+    const t = audioCtx.currentTime;
+    const bufferSize = Math.floor(audioCtx.sampleRate * 0.05);
+    const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
     const data = buffer.getChannelData(0);
     for (let i = 0; i < bufferSize; i++) {
       data[i] = Math.random() * 2 - 1;
     }
-    const noise = ctxAudio.createBufferSource();
+    const noise = audioCtx.createBufferSource();
     noise.buffer = buffer;
 
-    const filter = ctxAudio.createBiquadFilter();
+    const filter = audioCtx.createBiquadFilter();
     filter.type = "highpass";
-    filter.frequency.value = 6500;
+    filter.frequency.value = 5500;
 
-    const gain = ctxAudio.createGain();
-    gain.gain.setValueAtTime(0.04, t);
-    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.04);
+    const gain = audioCtx.createGain();
+    gain.gain.setValueAtTime(0.11, t);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.048);
 
     noise.connect(filter);
     filter.connect(gain);
-    gain.connect(ctxAudio.destination);
+    gain.connect(outNode);
     noise.start(t);
-    noise.stop(t + 0.045);
+    noise.stop(t + 0.05);
   }
 
-  function playBass(ctxAudio, freq) {
-    const t = ctxAudio.currentTime;
-    const osc = ctxAudio.createOscillator();
-    const gain = ctxAudio.createGain();
+  function playBass(outNode, freq) {
+    const t = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
     osc.type = "triangle";
     osc.frequency.setValueAtTime(freq, t);
-    gain.gain.setValueAtTime(0.075, t);
-    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
+    gain.gain.setValueAtTime(0.22, t);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.24);
     osc.connect(gain);
-    gain.connect(ctxAudio.destination);
+    gain.connect(outNode);
     osc.start(t);
-    osc.stop(t + 0.23);
+    osc.stop(t + 0.25);
   }
 
-  function playBackingMelodyNote(ctxAudio, freq, durSec) {
-    const t = ctxAudio.currentTime;
-    const osc = ctxAudio.createOscillator();
-    const gain = ctxAudio.createGain();
-    osc.type = "sine";
+  function playBackingMelodyNote(outNode, freq, durSec) {
+    const t = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const osc2 = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+
+    osc.type = "triangle";
     osc.frequency.setValueAtTime(freq, t);
-    gain.gain.setValueAtTime(0.065, t);
+    osc2.type = "sine";
+    osc2.frequency.setValueAtTime(freq * 2, t);
+
+    const harmGain = audioCtx.createGain();
+    harmGain.gain.value = 0.25;
+
+    gain.gain.setValueAtTime(0.24, t);
     gain.gain.exponentialRampToValueAtTime(0.001, t + durSec);
+
     osc.connect(gain);
-    gain.connect(ctxAudio.destination);
+    osc2.connect(harmGain);
+    harmGain.connect(gain);
+    gain.connect(outNode);
+
     osc.start(t);
+    osc2.start(t);
     osc.stop(t + durSec + 0.01);
+    osc2.stop(t + durSec + 0.01);
   }
 
   function playBeat(beatIdx) {
-    const ac = ensureAudio();
-    if (!ac) return;
+    const out = ensureAudio();
+    if (!out || !audioCtx) return;
     if (beatIdx % 2 === 0) {
-      playKick(ac);
+      playKick(out);
       const bassFreq = BASS_PATTERN[Math.floor(beatIdx / 2) % BASS_PATTERN.length];
-      playBass(ac, bassFreq);
+      playBass(out, bassFreq);
     } else {
-      playHiHat(ac);
+      playHiHat(out);
     }
   }
 
   function playMelodyStep(melodyIdx, stepMs) {
-    const ac = ensureAudio();
-    if (!ac) return;
+    const out = ensureAudio();
+    if (!out || !audioCtx) return;
     const phrase = TOQUINHOS[chosenSongKey] || TOQUINHOS.twinkle;
     const freq = phrase[melodyIdx % phrase.length].freq;
-    playBackingMelodyNote(ac, freq, Math.max(0.12, (stepMs / 1000) * 0.85));
+    playBackingMelodyNote(out, freq, Math.max(0.14, (stepMs / 1000) * 0.88));
   }
 
   function playVoiceNote(freq, isPlayer) {
-    const ac = ensureAudio();
-    if (!ac) return;
-    const t = ac.currentTime;
-    const osc = ac.createOscillator();
-    const gain = ac.createGain();
+    const out = ensureAudio();
+    if (!out || !audioCtx) return;
+    const t = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
 
     if (isPlayer) {
       osc.type = "triangle";
       osc.frequency.setValueAtTime(freq, t);
-      gain.gain.setValueAtTime(0.13, t);
+      gain.gain.setValueAtTime(0.25, t);
     } else if (chosenOpponent === "spongebob") {
       osc.type = "square";
       osc.frequency.setValueAtTime(freq * 1.12, t);
       osc.frequency.linearRampToValueAtTime(freq * 1.18, t + 0.06);
       osc.frequency.linearRampToValueAtTime(freq * 1.12, t + 0.14);
-      gain.gain.setValueAtTime(0.065, t);
+      gain.gain.setValueAtTime(0.14, t);
     } else if (chosenOpponent === "tomjerry") {
       osc.type = "sawtooth";
       osc.frequency.setValueAtTime(freq * 0.78, t);
-      gain.gain.setValueAtTime(0.07, t);
+      gain.gain.setValueAtTime(0.15, t);
     } else {
       osc.type = "sine";
       osc.frequency.setValueAtTime(freq * 1.25, t);
-      gain.gain.setValueAtTime(0.1, t);
+      gain.gain.setValueAtTime(0.2, t);
     }
 
     gain.gain.exponentialRampToValueAtTime(0.001, t + 0.2);
     osc.connect(gain);
-    gain.connect(ac.destination);
+    gain.connect(out);
     osc.start(t);
     osc.stop(t + 0.21);
   }
 
   function playTurnAlert() {
-    const ac = ensureAudio();
-    if (!ac) return;
-    const t = ac.currentTime;
-    const osc = ac.createOscillator();
-    const gain = ac.createGain();
+    const out = ensureAudio();
+    if (!out || !audioCtx) return;
+    const t = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
     osc.type = "sine";
     osc.frequency.setValueAtTime(523.25, t);
     osc.frequency.setValueAtTime(659.25, t + 0.08);
-    gain.gain.setValueAtTime(0.08, t);
+    gain.gain.setValueAtTime(0.18, t);
     gain.gain.exponentialRampToValueAtTime(0.001, t + 0.24);
     osc.connect(gain);
-    gain.connect(ac.destination);
+    gain.connect(out);
     osc.start(t);
     osc.stop(t + 0.25);
   }
 
   function playMissSound() {
-    const ac = ensureAudio();
-    if (!ac) return;
-    const t = ac.currentTime;
-    const osc = ac.createOscillator();
-    const gain = ac.createGain();
+    const out = ensureAudio();
+    if (!out || !audioCtx) return;
+    const t = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
     osc.type = "sawtooth";
     osc.frequency.setValueAtTime(140, t);
     osc.frequency.exponentialRampToValueAtTime(75, t + 0.16);
-    gain.gain.setValueAtTime(0.07, t);
+    gain.gain.setValueAtTime(0.15, t);
     gain.gain.exponentialRampToValueAtTime(0.001, t + 0.17);
     osc.connect(gain);
-    gain.connect(ac.destination);
+    gain.connect(out);
     osc.start(t);
     osc.stop(t + 0.18);
   }
 
   soundToggleBtn.addEventListener("click", () => {
     soundEnabled = !soundEnabled;
-    soundToggleBtn.textContent = soundEnabled ? "🔊 Som: ON" : "🔇 Som: OFF";
+    soundToggleBtn.textContent = soundEnabled ? "🔊 Som: ALTO" : "🔇 Som: OFF";
     if (soundEnabled) ensureAudio();
   });
 
