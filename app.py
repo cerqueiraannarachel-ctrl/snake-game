@@ -22,7 +22,7 @@ st.markdown(
 )
 
 st.title("⭐ Duelo de Setinhas — Dueto Cartoon")
-st.caption("Cante em dueto por **1:50** com **música bem mais alta**, toquinhos, batida, **double notes** e **sequências rápidas** contra personagens inspirados em **Bob Esponja**, **Tom e Jerry** e **O Incrível Mundo de Gumball**! Controle o personagem da **direita** com as **setinhas do teclado** (⬅ ⬇ ⬆ ➡). Acerto perfeito = **100 pontos**.")
+st.caption("Cante em dueto por **1:50** com **ritmo sincronizado**, toquinhos, batida, **double notes** e **sequências rápidas** contra personagens inspirados em **Bob Esponja**, **Tom e Jerry** e **O Incrível Mundo de Gumball**! Controle o personagem da **direita** com as **setinhas do teclado** (⬅ ⬇ ⬆ ➡). Acerto perfeito = **100 pontos**.")
 
 GAME_HTML = """<!DOCTYPE html>
 <html lang="pt-BR">
@@ -379,14 +379,14 @@ GAME_HTML = """<!DOCTYPE html>
   const COLORS = { left: "#ff5ca8", down: "#38bdf8", up: "#4ade80", right: "#facc15" };
 
   const TARGET_Y = 82;
-  const HIT_TOLERANCE = 40;
-  const PERFECT_TOLERANCE = 17;
+  const HIT_TOLERANCE = 42;
+  const PERFECT_TOLERANCE = 18;
   const SONG_DURATION_MS = 110000;
 
   const SPEED_CONFIG = {
-    easy: { label: "Fácil", speedPxPerSec: 215, stepMs: 820, beatMs: 410 },
-    medium: { label: "Médio", speedPxPerSec: 300, stepMs: 560, beatMs: 280 },
-    hard: { label: "Difícil", speedPxPerSec: 410, stepMs: 360, beatMs: 180 }
+    easy: { label: "Fácil", speedPxPerSec: 230, stepMs: 600, beatMs: 300 },
+    medium: { label: "Médio", speedPxPerSec: 320, stepMs: 440, beatMs: 220 },
+    hard: { label: "Difícil", speedPxPerSec: 430, stepMs: 320, beatMs: 160 }
   };
 
   const OPPONENT_NAMES = {
@@ -459,7 +459,7 @@ GAME_HTML = """<!DOCTYPE html>
     const schedule = [];
     const activeEndMs = SONG_DURATION_MS - 3000;
     const phrase = TOQUINHOS[songKey] || TOQUINHOS.twinkle;
-    let t = 750;
+    let t = 1200;
     let phraseIdx = 0;
     let turn = "opponent";
     let turnCounter = 0;
@@ -472,8 +472,7 @@ GAME_HTML = """<!DOCTYPE html>
 
         if (speedKey === "hard") {
           if (i === 2 || i === 5 || i === 7) {
-            const combo = DOUBLE_COMBOS[(phraseIdx + turnCounter) % DOUBLE_COMBOS.length];
-            lanesToSpawn = combo;
+            lanesToSpawn = DOUBLE_COMBOS[(phraseIdx + turnCounter) % DOUBLE_COMBOS.length];
           } else {
             lanesToSpawn = [LANES[(phraseIdx + i) % LANES.length]];
           }
@@ -486,10 +485,11 @@ GAME_HTML = """<!DOCTYPE html>
             isTurnStart: i === 0,
             lane: ln,
             freq: base.freq,
-            y: H + 36,
+            y: TARGET_Y,
             hit: false,
             missed: false,
             cpuSang: false,
+            melodyPlayed: false,
             _spawned: false,
             _announced: false
           });
@@ -509,7 +509,7 @@ GAME_HTML = """<!DOCTYPE html>
       } else {
         turn = turn === "opponent" ? "player" : "opponent";
       }
-      t += Math.round(stepMs * 0.3);
+      t += stepMs;
     }
     return schedule;
   }
@@ -528,7 +528,6 @@ GAME_HTML = """<!DOCTYPE html>
   let lastFrameTime = 0;
   let grooveTime = 0;
   let lastBeatIndex = -1;
-  let lastMelodyIndex = -1;
 
   let score = 0;
   let perfectHits = 0;
@@ -558,7 +557,7 @@ GAME_HTML = """<!DOCTYPE html>
           compressor.release.value = 0.15;
 
           masterNode = audioCtx.createGain();
-          masterNode.gain.value = 2.4;
+          masterNode.gain.value = 2.5;
           masterNode.connect(compressor);
           compressor.connect(audioCtx.destination);
         }
@@ -578,18 +577,18 @@ GAME_HTML = """<!DOCTYPE html>
     const gain = audioCtx.createGain();
     osc.type = "sine";
     osc.frequency.setValueAtTime(150, t);
-    osc.frequency.exponentialRampToValueAtTime(42, t + 0.15);
-    gain.gain.setValueAtTime(0.34, t);
-    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.17);
+    osc.frequency.exponentialRampToValueAtTime(42, t + 0.14);
+    gain.gain.setValueAtTime(0.35, t);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
     osc.connect(gain);
     gain.connect(outNode);
     osc.start(t);
-    osc.stop(t + 0.18);
+    osc.stop(t + 0.17);
   }
 
   function playHiHat(outNode) {
     const t = audioCtx.currentTime;
-    const bufferSize = Math.floor(audioCtx.sampleRate * 0.05);
+    const bufferSize = Math.floor(audioCtx.sampleRate * 0.045);
     const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
     const data = buffer.getChannelData(0);
     for (let i = 0; i < bufferSize; i++) {
@@ -604,13 +603,13 @@ GAME_HTML = """<!DOCTYPE html>
 
     const gain = audioCtx.createGain();
     gain.gain.setValueAtTime(0.11, t);
-    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.048);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.042);
 
     noise.connect(filter);
     filter.connect(gain);
     gain.connect(outNode);
     noise.start(t);
-    noise.stop(t + 0.05);
+    noise.stop(t + 0.045);
   }
 
   function playBass(outNode, freq) {
@@ -620,14 +619,14 @@ GAME_HTML = """<!DOCTYPE html>
     osc.type = "triangle";
     osc.frequency.setValueAtTime(freq, t);
     gain.gain.setValueAtTime(0.22, t);
-    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.24);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
     osc.connect(gain);
     gain.connect(outNode);
     osc.start(t);
-    osc.stop(t + 0.25);
+    osc.stop(t + 0.23);
   }
 
-  function playBackingMelodyNote(outNode, freq, durSec) {
+  function playNoteMelody(outNode, freq, durSec) {
     const t = audioCtx.currentTime;
     const osc = audioCtx.createOscillator();
     const osc2 = audioCtx.createOscillator();
@@ -641,7 +640,7 @@ GAME_HTML = """<!DOCTYPE html>
     const harmGain = audioCtx.createGain();
     harmGain.gain.value = 0.25;
 
-    gain.gain.setValueAtTime(0.24, t);
+    gain.gain.setValueAtTime(0.26, t);
     gain.gain.exponentialRampToValueAtTime(0.001, t + durSec);
 
     osc.connect(gain);
@@ -667,14 +666,6 @@ GAME_HTML = """<!DOCTYPE html>
     }
   }
 
-  function playMelodyStep(melodyIdx, stepMs) {
-    const out = ensureAudio();
-    if (!out || !audioCtx) return;
-    const phrase = TOQUINHOS[chosenSongKey] || TOQUINHOS.twinkle;
-    const freq = phrase[melodyIdx % phrase.length].freq;
-    playBackingMelodyNote(out, freq, Math.max(0.14, (stepMs / 1000) * 0.88));
-  }
-
   function playVoiceNote(freq, isPlayer) {
     const out = ensureAudio();
     if (!out || !audioCtx) return;
@@ -685,28 +676,28 @@ GAME_HTML = """<!DOCTYPE html>
     if (isPlayer) {
       osc.type = "triangle";
       osc.frequency.setValueAtTime(freq, t);
-      gain.gain.setValueAtTime(0.25, t);
+      gain.gain.setValueAtTime(0.26, t);
     } else if (chosenOpponent === "spongebob") {
       osc.type = "square";
       osc.frequency.setValueAtTime(freq * 1.12, t);
       osc.frequency.linearRampToValueAtTime(freq * 1.18, t + 0.06);
       osc.frequency.linearRampToValueAtTime(freq * 1.12, t + 0.14);
-      gain.gain.setValueAtTime(0.14, t);
+      gain.gain.setValueAtTime(0.15, t);
     } else if (chosenOpponent === "tomjerry") {
       osc.type = "sawtooth";
       osc.frequency.setValueAtTime(freq * 0.78, t);
-      gain.gain.setValueAtTime(0.15, t);
+      gain.gain.setValueAtTime(0.16, t);
     } else {
       osc.type = "sine";
       osc.frequency.setValueAtTime(freq * 1.25, t);
       gain.gain.setValueAtTime(0.2, t);
     }
 
-    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.2);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
     osc.connect(gain);
     gain.connect(out);
     osc.start(t);
-    osc.stop(t + 0.21);
+    osc.stop(t + 0.19);
   }
 
   function playTurnAlert() {
@@ -719,11 +710,11 @@ GAME_HTML = """<!DOCTYPE html>
     osc.frequency.setValueAtTime(523.25, t);
     osc.frequency.setValueAtTime(659.25, t + 0.08);
     gain.gain.setValueAtTime(0.18, t);
-    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.24);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
     osc.connect(gain);
     gain.connect(out);
     osc.start(t);
-    osc.stop(t + 0.25);
+    osc.stop(t + 0.23);
   }
 
   function playMissSound() {
@@ -734,13 +725,13 @@ GAME_HTML = """<!DOCTYPE html>
     const gain = audioCtx.createGain();
     osc.type = "sawtooth";
     osc.frequency.setValueAtTime(140, t);
-    osc.frequency.exponentialRampToValueAtTime(75, t + 0.16);
+    osc.frequency.exponentialRampToValueAtTime(75, t + 0.15);
     gain.gain.setValueAtTime(0.15, t);
-    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.17);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
     osc.connect(gain);
     gain.connect(out);
     osc.start(t);
-    osc.stop(t + 0.18);
+    osc.stop(t + 0.17);
   }
 
   soundToggleBtn.addEventListener("click", () => {
@@ -795,7 +786,6 @@ GAME_HTML = """<!DOCTYPE html>
     pauseStartedAt = 0;
     grooveTime = 0;
     lastBeatIndex = -1;
-    lastMelodyIndex = -1;
     yourTurnBanner = 0;
     currentTurnLabel = "Vez do Oponente";
     playerPose = { lane: "down", anim: 0, flash: 0, sing: 0 };
@@ -926,28 +916,30 @@ GAME_HTML = """<!DOCTYPE html>
       playBeat(beatIdx);
     }
 
-    const melodyStepMs = Math.max(150, Math.round(cfg.stepMs * 0.72));
-    const melodyIdx = Math.floor(elapsedMs / melodyStepMs);
-    if (melodyIdx > lastMelodyIndex && elapsedMs < SONG_DURATION_MS - 1000) {
-      lastMelodyIndex = melodyIdx;
-      playMelodyStep(melodyIdx, melodyStepMs);
-    }
-
     for (const item of schedule) {
-      if (item.singer === "player" && item.isTurnStart && !item._announced && elapsedMs >= item.timeMs - 1150) {
+      if (item.singer === "player" && item.isTurnStart && !item._announced && elapsedMs >= item.timeMs - 1100) {
         item._announced = true;
-        yourTurnBanner = 1.15;
+        yourTurnBanner = 1.1;
         playTurnAlert();
+      }
+
+      if (!item.melodyPlayed && elapsedMs >= item.timeMs && elapsedMs < SONG_DURATION_MS - 1000) {
+        item.melodyPlayed = true;
+        const out = ensureAudio();
+        if (out && audioCtx) {
+          playNoteMelody(out, item.freq, Math.max(0.12, (cfg.stepMs / 1000) * 0.72));
+        }
       }
 
       if (!item._spawned && elapsedMs >= item.timeMs - travelTimeMs) {
         item._spawned = true;
         const laneIdx = LANES.indexOf(item.lane);
-        activeNotes.push({
+        const noteObj = {
           ...item,
           x: TRACK_X + laneIdx * LANE_W + LANE_W / 2,
-          y: H + 32
-        });
+          y: TARGET_Y + ((item.timeMs - elapsedMs) / 1000) * cfg.speedPxPerSec
+        };
+        activeNotes.push(noteObj);
       }
     }
 
@@ -960,11 +952,11 @@ GAME_HTML = """<!DOCTYPE html>
 
     for (const n of activeNotes) {
       if (!n.hit && !n.missed) {
-        n.y -= cfg.speedPxPerSec * dtSec;
+        n.y = TARGET_Y + ((n.timeMs - elapsedMs) / 1000) * cfg.speedPxPerSec;
 
         if (n.singer === "opponent") {
           currentTurnLabel = "Vez do Oponente";
-          if (!n.cpuSang && n.y <= TARGET_Y + 6) {
+          if (!n.cpuSang && elapsedMs >= n.timeMs) {
             n.cpuSang = true;
             n.hit = true;
             opponentPose.lane = n.lane;
@@ -975,7 +967,7 @@ GAME_HTML = """<!DOCTYPE html>
           }
         } else {
           currentTurnLabel = "SUA VEZ!";
-          if (n.y < TARGET_Y - HIT_TOLERANCE - 10) {
+          if (elapsedMs > n.timeMs + HIT_TOLERANCE * 2.4) {
             n.missed = true;
             missedNotes += 1;
             playMissSound();
@@ -985,7 +977,7 @@ GAME_HTML = """<!DOCTYPE html>
       }
     }
 
-    activeNotes = activeNotes.filter((n) => !n.hit && !(n.missed && n.y < -45));
+    activeNotes = activeNotes.filter((n) => !n.hit && !(n.missed && n.y < -50));
 
     for (const fx of effects) {
       fx.y -= 42 * dtSec;
