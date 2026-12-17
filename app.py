@@ -22,7 +22,7 @@ st.markdown(
 )
 
 st.title("🟡 Pac-Man")
-st.caption("Mova o **mouse** (ou **toque na tela** no celular) para guiar o personagem até os alvos.")
+st.caption("Guie com o **mouse**, **toque na tela** ou **teclado** (Setas ou **W, A, S, D**).")
 
 col1, col2, col3 = st.columns(3)
 with col1:
@@ -324,7 +324,6 @@ GAME_HTML = """<!DOCTYPE html>
   const BG_COLOR = "__BG_COLOR__";
   const ACCENT_COLOR = "__ACCENT_COLOR__";
 
-  // 8 bichinhos + frutas e guloseimas (troca a cada ponto)
   const GOODIES = [
     "🐺", // lobo
     "🐰", // coelho
@@ -368,6 +367,60 @@ GAME_HTML = """<!DOCTYPE html>
   let animId = null;
   let pulseTime = 0;
 
+  const keysPressed = {
+    up: false,
+    down: false,
+    left: false,
+    right: false
+  };
+
+  function hasKeyboardInput() {
+    return keysPressed.up || keysPressed.down || keysPressed.left || keysPressed.right;
+  }
+
+  function updateTargetFromKeys() {
+    let kx = 0;
+    let ky = 0;
+    if (keysPressed.left) kx -= 1;
+    if (keysPressed.right) kx += 1;
+    if (keysPressed.up) ky -= 1;
+    if (keysPressed.down) ky += 1;
+
+    if (kx !== 0 || ky !== 0) {
+      targetAngle = Math.atan2(ky, kx);
+      pointerActive = false;
+    }
+  }
+
+  window.addEventListener("keydown", (e) => {
+    const key = e.key.toLowerCase();
+    if (["arrowup", "arrowdown", "arrowleft", "arrowright", " ", "w", "a", "s", "d"].includes(key)) {
+      e.preventDefault();
+    }
+
+    if (isGameOver && (key === " " || key === "enter")) {
+      initGame();
+      return;
+    }
+
+    if (key === "arrowup" || key === "w") keysPressed.up = true;
+    if (key === "arrowdown" || key === "s") keysPressed.down = true;
+    if (key === "arrowleft" || key === "a") keysPressed.left = true;
+    if (key === "arrowright" || key === "d") keysPressed.right = true;
+
+    updateTargetFromKeys();
+  }, { passive: false });
+
+  window.addEventListener("keyup", (e) => {
+    const key = e.key.toLowerCase();
+    if (key === "arrowup" || key === "w") keysPressed.up = false;
+    if (key === "arrowdown" || key === "s") keysPressed.down = false;
+    if (key === "arrowleft" || key === "a") keysPressed.left = false;
+    if (key === "arrowright" || key === "d") keysPressed.right = false;
+
+    updateTargetFromKeys();
+  });
+
   function initGame() {
     if (animId) cancelAnimationFrame(animId);
 
@@ -378,6 +431,10 @@ GAME_HTML = """<!DOCTYPE html>
     angle = 0;
     targetAngle = 0;
     pointerActive = false;
+    keysPressed.up = false;
+    keysPressed.down = false;
+    keysPressed.left = false;
+    keysPressed.right = false;
 
     trail = [];
     const startX = W / 2;
@@ -467,7 +524,9 @@ GAME_HTML = """<!DOCTYPE html>
 
     const head = trail[0];
 
-    if (pointerActive) {
+    if (hasKeyboardInput()) {
+      updateTargetFromKeys();
+    } else if (pointerActive) {
       const dx = pointerX - head.x;
       const dy = pointerY - head.y;
       if (Math.hypot(dx, dy) > 8) {
@@ -536,7 +595,6 @@ GAME_HTML = """<!DOCTYPE html>
       trail.pop();
     }
 
-    // Colisão com o próprio corpo/rastro
     const ignoreSegments = 10;
     for (let i = ignoreSegments; i < trail.length; i++) {
       const seg = trail[i];
@@ -619,7 +677,6 @@ GAME_HTML = """<!DOCTYPE html>
         }
       }
     } else {
-      // arcade ou forest: grade suave
       ctx.strokeStyle = ACCENT_COLOR;
       ctx.lineWidth = 1;
       const grid = 40;
@@ -650,7 +707,6 @@ GAME_HTML = """<!DOCTYPE html>
       ctx.shadowBlur = 18;
     }
 
-    // Corpo circular com boca animada
     ctx.fillStyle = PAC_COLOR;
     ctx.beginPath();
     ctx.moveTo(0, 0);
@@ -671,7 +727,6 @@ GAME_HTML = """<!DOCTYPE html>
       ctx.fillStyle = "#38bdf8";
       ctx.fillRect(r * 0.18, -r * 0.46, r * 0.22, r * 0.12);
     } else {
-      // Olho clássico
       ctx.fillStyle = "#0f172a";
       ctx.beginPath();
       ctx.arc(r * 0.15, -r * 0.48, Math.max(2.6, r * 0.15), 0, Math.PI * 2);
@@ -699,7 +754,6 @@ GAME_HTML = """<!DOCTYPE html>
   function draw() {
     drawBackground();
 
-    // Alvo com destaque visual pulsante
     const pulse = Math.sin(pulseTime) * 4;
     ctx.save();
     ctx.beginPath();
@@ -721,7 +775,6 @@ GAME_HTML = """<!DOCTYPE html>
     ctx.fillText(item.emoji, item.x, item.y + 2);
     ctx.restore();
 
-    // Rastro / corpo crescente do personagem
     for (let i = trail.length - 1; i >= 1; i--) {
       const seg = trail[i];
       const t = i / Math.max(trail.length - 1, 1);
@@ -732,7 +785,6 @@ GAME_HTML = """<!DOCTYPE html>
       ctx.fill();
     }
 
-    // Cabeça do Pac-Man
     const head = trail[0];
     const headRadius = BASE_RADIUS + Math.min(score * 0.45, 10);
     drawPacManHead(head.x, head.y, headRadius);
