@@ -22,7 +22,7 @@ st.markdown(
 )
 
 st.title("🐍 Jogo da Cobrinha")
-st.caption("Mova o **mouse** (ou **toque na tela** no celular) para guiar a cobrinha até as frutas e guloseimas.")
+st.caption("Mova o **mouse** (ou **toque na tela** no celular) para guiar a cobrinha até os alvos.")
 
 col1, col2, col3 = st.columns(3)
 with col1:
@@ -283,7 +283,7 @@ GAME_HTML = """<!DOCTYPE html>
     </div>
     <div class="hud-item">
       <span>Alvo:</span>
-      <span id="itemIcon" class="item-badge">🍎</span>
+      <span id="itemIcon" class="item-badge">🐺</span>
     </div>
     <div class="hud-item">
       <span>Vel:</span>
@@ -325,8 +325,16 @@ GAME_HTML = """<!DOCTYPE html>
   const BG_COLOR = "__BG_COLOR__";
   const ACCENT_COLOR = "__ACCENT_COLOR__";
 
-  // Frutas e guloseimas combinadas (troca a cada ponto)
+  // 8 bichinhos solicitados + frutas e guloseimas (troca a cada ponto)
   const GOODIES = [
+    "🐺", // lobo
+    "🐰", // coelho
+    "🐷", // porco
+    "🦦", // furão (aproximação em emoji)
+    "🐿️", // esquilo
+    "🐥", // pintinho
+    "🐶", // cachorro
+    "🦊", // raposa
     "🍎", "🍩", "🍓", "🧁", "🍉",
     "🍪", "🍍", "🍭", "🍒", "🍫",
     "🍌", "🍬", "🥝", "🍦", "🍑", "🍨"
@@ -689,7 +697,7 @@ GAME_HTML = """<!DOCTYPE html>
   function draw() {
     drawBackground();
 
-    // Fruta ou guloseima com destaque visual pulsante
+    // Alvo com destaque visual pulsante
     const pulse = Math.sin(pulseTime) * 4;
     ctx.save();
     ctx.beginPath();
