@@ -13,7 +13,7 @@ st.markdown(
         .block-container {
             padding-top: 1.5rem;
             padding-bottom: 1rem;
-            max-width: 720px;
+            max-width: 740px;
         }
         #MainMenu, footer { visibility: hidden; }
     </style>
@@ -22,9 +22,9 @@ st.markdown(
 )
 
 st.title("🐍 Jogo da Cobrinha")
-st.caption("Mova o **mouse** (ou **toque na tela** no celular) para guiar a cobrinha até as frutas.")
+st.caption("Mova o **mouse** (ou **toque na tela** no celular) para guiar a cobrinha até as frutas e guloseimas.")
 
-col1, col2 = st.columns(2)
+col1, col2, col3 = st.columns(3)
 with col1:
     cor_cobra = st.selectbox(
         "Cor da cobrinha",
@@ -32,9 +32,22 @@ with col1:
         index=0,
     )
 with col2:
+    formato_cobra = st.selectbox(
+        "Formato da cobrinha",
+        options=["Orgânico (Círculos)", "Geométrico (Blocos)", "Diamante", "Estrela", "Dragão"],
+        index=0,
+    )
+with col3:
     fundo_tema = st.selectbox(
         "Fundo do jogo",
-        options=["Floresta Noturna", "Oceano Profundo", "Espaço Sideral", "Areia Clara"],
+        options=[
+            "Floresta Noturna",
+            "Oceano Profundo",
+            "Espaço Sideral",
+            "Areia Clara",
+            "Tabuleiro Retrô",
+            "Circuito Neon",
+        ],
         index=0,
     )
 
@@ -47,14 +60,55 @@ CORES_MAP = {
     "Dourado": {"head": "#fde047", "body1": "#eab308", "body2": "#ca8a04"},
 }
 
+FORMATO_MAP = {
+    "Orgânico (Círculos)": "circle",
+    "Geométrico (Blocos)": "square",
+    "Diamante": "diamond",
+    "Estrela": "star",
+    "Dragão": "dragon",
+}
+
 FUNDOS_MAP = {
-    "Floresta Noturna": {"bg": "#0c2218", "grid": "rgba(134, 239, 172, 0.08)", "border": "#1f4d36"},
-    "Oceano Profundo": {"bg": "#0b1f33", "grid": "rgba(125, 211, 252, 0.09)", "border": "#1e4b6e"},
-    "Espaço Sideral": {"bg": "#110b24", "grid": "rgba(196, 181, 253, 0.09)", "border": "#3b2c63"},
-    "Areia Clara": {"bg": "#e6dcc8", "grid": "rgba(92, 74, 48, 0.12)", "border": "#b5a486"},
+    "Floresta Noturna": {
+        "style": "forest",
+        "bg": "#0c2218",
+        "accent": "rgba(134, 239, 172, 0.10)",
+        "border": "#1f4d36",
+    },
+    "Oceano Profundo": {
+        "style": "ocean",
+        "bg": "#091e36",
+        "accent": "rgba(56, 189, 248, 0.12)",
+        "border": "#1d4ed8",
+    },
+    "Espaço Sideral": {
+        "style": "space",
+        "bg": "#0e0820",
+        "accent": "rgba(216, 180, 254, 0.16)",
+        "border": "#4c1d95",
+    },
+    "Areia Clara": {
+        "style": "sand",
+        "bg": "#e8dec8",
+        "accent": "rgba(120, 92, 54, 0.13)",
+        "border": "#b5a07d",
+    },
+    "Tabuleiro Retrô": {
+        "style": "checker",
+        "bg": "#182032",
+        "accent": "rgba(255, 255, 255, 0.04)",
+        "border": "#334155",
+    },
+    "Circuito Neon": {
+        "style": "circuit",
+        "bg": "#07131a",
+        "accent": "rgba(34, 211, 238, 0.13)",
+        "border": "#0891b2",
+    },
 }
 
 c = CORES_MAP[cor_cobra]
+shape_key = FORMATO_MAP[formato_cobra]
 f = FUNDOS_MAP[fundo_tema]
 
 GAME_HTML = """<!DOCTYPE html>
@@ -124,8 +178,8 @@ GAME_HTML = """<!DOCTYPE html>
     font-weight: 600;
   }
 
-  .fruit-badge {
-    font-size: 24px;
+  .item-badge {
+    font-size: 25px;
     line-height: 1;
   }
 
@@ -228,8 +282,8 @@ GAME_HTML = """<!DOCTYPE html>
       <span id="score" class="score-badge">0</span>
     </div>
     <div class="hud-item">
-      <span>Fruta:</span>
-      <span id="fruitIcon" class="fruit-badge">🍎</span>
+      <span>Alvo:</span>
+      <span id="itemIcon" class="item-badge">🍎</span>
     </div>
     <div class="hud-item">
       <span>Vel:</span>
@@ -257,7 +311,7 @@ GAME_HTML = """<!DOCTYPE html>
   const ctx = canvas.getContext("2d");
 
   const scoreEl = document.getElementById("score");
-  const fruitIconEl = document.getElementById("fruitIcon");
+  const itemIconEl = document.getElementById("itemIcon");
   const speedLabelEl = document.getElementById("speedLabel");
   const gameOverOverlay = document.getElementById("gameOverOverlay");
   const finalScoreEl = document.getElementById("finalScore");
@@ -266,15 +320,30 @@ GAME_HTML = """<!DOCTYPE html>
   const SNAKE_HEAD = "__SNAKE_HEAD__";
   const SNAKE_BODY1 = "__SNAKE_BODY1__";
   const SNAKE_BODY2 = "__SNAKE_BODY2__";
+  const SNAKE_SHAPE = "__SNAKE_SHAPE__";
+  const BG_STYLE = "__BG_STYLE__";
   const BG_COLOR = "__BG_COLOR__";
-  const GRID_COLOR = "__GRID_COLOR__";
+  const ACCENT_COLOR = "__ACCENT_COLOR__";
 
-  const FRUITS = ["🍎", "🍌", "🍇", "🍊", "🍓", "🍉", "🍍", "🍒", "🥝", "🍑"];
+  // Frutas e guloseimas combinadas (troca a cada ponto)
+  const GOODIES = [
+    "🍎", "🍩", "🍓", "🧁", "🍉",
+    "🍪", "🍍", "🍭", "🍒", "🍫",
+    "🍌", "🍬", "🥝", "🍦", "🍑", "🍨"
+  ];
+
+  // Pontos decorativos fixos para fundos criativos
+  const STARS = Array.from({ length: 42 }, (_, idx) => ({
+    x: ((idx * 97 + 31) % 520) + 20,
+    y: ((idx * 151 + 57) % 520) + 20,
+    r: (idx % 3) + 1.2,
+    phase: idx * 0.7
+  }));
 
   const W = canvas.width;
   const H = canvas.height;
   const SEGMENT_RADIUS = 10;
-  const FRUIT_RADIUS = 20;
+  const ITEM_RADIUS = 20;
   const SEGMENT_SPACING = 6;
   const BASE_SPEED = 1.65;
   const SPEED_STEP = 0.16;
@@ -284,8 +353,8 @@ GAME_HTML = """<!DOCTYPE html>
   let targetAngle = 0;
   let speed = BASE_SPEED;
   let score = 0;
-  let fruitIndex = 0;
-  let fruit = { x: W * 0.72, y: H * 0.5, emoji: FRUITS[0] };
+  let itemIndex = 0;
+  let item = { x: W * 0.72, y: H * 0.5, emoji: GOODIES[0] };
   let isGameOver = false;
   let pointerActive = false;
   let pointerX = W * 0.75;
@@ -298,7 +367,7 @@ GAME_HTML = """<!DOCTYPE html>
 
     score = 0;
     speed = BASE_SPEED;
-    fruitIndex = 0;
+    itemIndex = 0;
     isGameOver = false;
     angle = 0;
     targetAngle = 0;
@@ -312,7 +381,7 @@ GAME_HTML = """<!DOCTYPE html>
       snake.push({ x: startX - i * SEGMENT_SPACING, y: startY });
     }
 
-    spawnFruit(true);
+    spawnItem(true);
     updateHUD();
     gameOverOverlay.classList.add("hidden");
 
@@ -321,18 +390,18 @@ GAME_HTML = """<!DOCTYPE html>
 
   function updateHUD() {
     scoreEl.textContent = score;
-    fruitIconEl.textContent = fruit.emoji;
+    itemIconEl.textContent = item.emoji;
     const factor = (speed / BASE_SPEED).toFixed(1);
     speedLabelEl.textContent = `${factor}x`;
   }
 
-  function spawnFruit(isFirst = false) {
+  function spawnItem(isFirst = false) {
     const margin = 48;
     let x, y, valid = false;
     let attempts = 0;
 
     if (!isFirst) {
-      fruitIndex = (fruitIndex + 1) % FRUITS.length;
+      itemIndex = (itemIndex + 1) % GOODIES.length;
     }
 
     while (!valid && attempts < 100) {
@@ -350,7 +419,7 @@ GAME_HTML = """<!DOCTYPE html>
       attempts++;
     }
 
-    fruit = { x, y, emoji: FRUITS[fruitIndex] };
+    item = { x, y, emoji: GOODIES[itemIndex] };
   }
 
   function getCanvasCoords(clientX, clientY) {
@@ -444,8 +513,8 @@ GAME_HTML = """<!DOCTYPE html>
       }
     }
 
-    const distFruit = Math.hypot(newHead.x - fruit.x, newHead.y - fruit.y);
-    if (distFruit < SEGMENT_RADIUS + FRUIT_RADIUS) {
+    const distItem = Math.hypot(newHead.x - item.x, newHead.y - item.y);
+    if (distItem < SEGMENT_RADIUS + ITEM_RADIUS) {
       score += 1;
       speed += SPEED_STEP;
 
@@ -455,7 +524,7 @@ GAME_HTML = """<!DOCTYPE html>
         snake.push({ x: tail.x, y: tail.y });
       }
 
-      spawnFruit(false);
+      spawnItem(false);
       updateHUD();
     } else {
       snake.pop();
@@ -484,36 +553,153 @@ GAME_HTML = """<!DOCTYPE html>
     gameOverOverlay.classList.remove("hidden");
   }
 
-  function draw() {
+  function drawBackground() {
     ctx.fillStyle = BG_COLOR;
     ctx.fillRect(0, 0, W, H);
 
-    ctx.strokeStyle = GRID_COLOR;
-    ctx.lineWidth = 1;
-    const grid = 40;
-    for (let x = grid; x < W; x += grid) {
-      ctx.beginPath();
-      ctx.moveTo(x, 0);
-      ctx.lineTo(x, H);
-      ctx.stroke();
+    if (BG_STYLE === "checker") {
+      const tile = 40;
+      ctx.fillStyle = ACCENT_COLOR;
+      for (let gx = 0; gx < W; gx += tile) {
+        for (let gy = 0; gy < H; gy += tile) {
+          if (((gx / tile) + (gy / tile)) % 2 === 0) {
+            ctx.fillRect(gx, gy, tile, tile);
+          }
+        }
+      }
+    } else if (BG_STYLE === "ocean") {
+      ctx.strokeStyle = ACCENT_COLOR;
+      ctx.lineWidth = 2;
+      for (let y = 45; y < H; y += 52) {
+        ctx.beginPath();
+        for (let x = 0; x <= W; x += 20) {
+          const wy = y + Math.sin(x * 0.03 + pulseTime * 0.6 + y * 0.05) * 6;
+          if (x === 0) ctx.moveTo(x, wy);
+          else ctx.lineTo(x, wy);
+        }
+        ctx.stroke();
+      }
+    } else if (BG_STYLE === "space") {
+      for (const s of STARS) {
+        const twinkle = 0.45 + 0.55 * Math.sin(pulseTime * 0.8 + s.phase);
+        ctx.fillStyle = `rgba(248, 250, 252, ${twinkle.toFixed(2)})`;
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else if (BG_STYLE === "circuit") {
+      ctx.strokeStyle = ACCENT_COLOR;
+      ctx.lineWidth = 1.5;
+      const step = 56;
+      for (let x = step; x < W; x += step) {
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, H);
+        ctx.stroke();
+      }
+      for (let y = step; y < H; y += step) {
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(W, y);
+        ctx.stroke();
+      }
+      ctx.fillStyle = ACCENT_COLOR;
+      for (let x = step; x < W; x += step) {
+        for (let y = step; y < H; y += step) {
+          ctx.beginPath();
+          ctx.arc(x, y, 3.2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+    } else {
+      ctx.strokeStyle = ACCENT_COLOR;
+      ctx.lineWidth = 1;
+      const grid = 40;
+      for (let x = grid; x < W; x += grid) {
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, H);
+        ctx.stroke();
+      }
+      for (let y = grid; y < H; y += grid) {
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(W, y);
+        ctx.stroke();
+      }
     }
-    for (let y = grid; y < H; y += grid) {
+  }
+
+  function drawSegmentShape(x, y, r, rotAngle, fillStyle, isHead) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(rotAngle);
+    ctx.fillStyle = fillStyle;
+
+    if (SNAKE_SHAPE === "square") {
+      const size = r * 1.85;
       ctx.beginPath();
-      ctx.moveTo(0, y);
-      ctx.lineTo(W, y);
-      ctx.stroke();
+      ctx.roundRect(-size / 2, -size / 2, size, size, isHead ? 6 : 4);
+      ctx.fill();
+    } else if (SNAKE_SHAPE === "diamond") {
+      const d = r * 1.28;
+      ctx.beginPath();
+      ctx.moveTo(d * 1.15, 0);
+      ctx.lineTo(0, d);
+      ctx.lineTo(-d * 1.15, 0);
+      ctx.lineTo(0, -d);
+      ctx.closePath();
+      ctx.fill();
+    } else if (SNAKE_SHAPE === "star") {
+      const spikes = 5;
+      const outerR = r * 1.25;
+      const innerR = r * 0.62;
+      ctx.beginPath();
+      for (let p = 0; p < spikes * 2; p++) {
+        const rad = p % 2 === 0 ? outerR : innerR;
+        const a = (p * Math.PI) / spikes;
+        const px = Math.cos(a) * rad;
+        const py = Math.sin(a) * rad;
+        if (p === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+      ctx.fill();
+    } else if (SNAKE_SHAPE === "dragon") {
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(-r * 0.3, -r * 0.8);
+      ctx.lineTo(0, -r * 1.45);
+      ctx.lineTo(r * 0.3, -r * 0.8);
+      ctx.moveTo(-r * 0.3, r * 0.8);
+      ctx.lineTo(0, r * 1.45);
+      ctx.lineTo(r * 0.3, r * 0.8);
+      ctx.fill();
+    } else {
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, Math.PI * 2);
+      ctx.fill();
     }
 
+    ctx.restore();
+  }
+
+  function draw() {
+    drawBackground();
+
+    // Fruta ou guloseima com destaque visual pulsante
     const pulse = Math.sin(pulseTime) * 4;
     ctx.save();
     ctx.beginPath();
-    ctx.arc(fruit.x, fruit.y, FRUIT_RADIUS + 8 + pulse, 0, Math.PI * 2);
-    ctx.fillStyle = "rgba(255, 255, 255, 0.20)";
+    ctx.arc(item.x, item.y, ITEM_RADIUS + 8 + pulse, 0, Math.PI * 2);
+    ctx.fillStyle = "rgba(255, 255, 255, 0.22)";
     ctx.fill();
 
     ctx.beginPath();
-    ctx.arc(fruit.x, fruit.y, FRUIT_RADIUS + 2, 0, Math.PI * 2);
-    ctx.fillStyle = "rgba(255, 255, 255, 0.92)";
+    ctx.arc(item.x, item.y, ITEM_RADIUS + 2, 0, Math.PI * 2);
+    ctx.fillStyle = "rgba(255, 255, 255, 0.94)";
     ctx.fill();
     ctx.lineWidth = 3;
     ctx.strokeStyle = "#facc15";
@@ -522,24 +708,21 @@ GAME_HTML = """<!DOCTYPE html>
     ctx.font = "34px Arial";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillText(fruit.emoji, fruit.x, fruit.y + 2);
+    ctx.fillText(item.emoji, item.x, item.y + 2);
     ctx.restore();
 
+    // Corpo da cobrinha (da cauda para a cabeça)
     for (let i = snake.length - 1; i >= 0; i--) {
       const seg = snake[i];
+      const prev = snake[Math.max(i - 1, 0)];
+      const segAngle = i === 0 ? angle : Math.atan2(prev.y - seg.y, prev.x - seg.x);
       const t = i / Math.max(snake.length - 1, 1);
-      const r = i === 0 ? SEGMENT_RADIUS + 2 : SEGMENT_RADIUS * (1 - t * 0.25);
-
-      ctx.beginPath();
-      ctx.arc(seg.x, seg.y, r, 0, Math.PI * 2);
-      if (i === 0) {
-        ctx.fillStyle = SNAKE_HEAD;
-      } else {
-        ctx.fillStyle = i % 2 === 0 ? SNAKE_BODY1 : SNAKE_BODY2;
-      }
-      ctx.fill();
+      const r = i === 0 ? SEGMENT_RADIUS + 2 : SEGMENT_RADIUS * (1 - t * 0.22);
+      const color = i === 0 ? SNAKE_HEAD : (i % 2 === 0 ? SNAKE_BODY1 : SNAKE_BODY2);
+      drawSegmentShape(seg.x, seg.y, r, segAngle, color, i === 0);
     }
 
+    // Olhos na cabeça
     const head = snake[0];
     const eyeOffset = 5;
     const eyeAngle = 0.55;
@@ -576,9 +759,10 @@ rendered_html = (
     .replace("__SNAKE_HEAD__", c["head"])
     .replace("__SNAKE_BODY1__", c["body1"])
     .replace("__SNAKE_BODY2__", c["body2"])
+    .replace("__SNAKE_SHAPE__", shape_key)
+    .replace("__BG_STYLE__", f["style"])
     .replace("__BG_COLOR__", f["bg"])
-    .replace("__GRID_COLOR__", f["grid"])
-    .replace("__BORDER_COLOR__", f["border"])
+    .replace("__ACCENT_COLOR__", f["accent"])
 )
 
-components.html(rendered_html, height=680, scrolling=False)
+components.html(rendered_html, height=700, scrolling=False)
