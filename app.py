@@ -273,11 +273,12 @@ GAME_HTML = """<!DOCTYPE html>
       <h2>🎤 Dueto Musical — 1:50</h2>
       <div class="menu-grid">
         <div class="field-group">
-          <label for="opponentSelect">Escolha o oponente (apenas você joga à direita com as setinhas):</label>
+          <label for="opponentSelect">Escolha o oponente e o cenário (apenas você joga à direita com as setinhas):</label>
           <select id="opponentSelect">
-            <option value="zombie">Zumbi Pop-Punk (Cenário Cemitério Neon)</option>
+            <option value="street">Cantor das Ruas (Cenário Ruas da Cidade)</option>
             <option value="robot">Robô Cyber-Star (Cenário Futurista)</option>
-            <option value="ghost">Fantasma Gala (Cenário Mansão Lunar)</option>
+            <option value="forest">Guardião da Floresta (Cenário Floresta Encantada)</option>
+            <option value="beach">Astro da Praia (Cenário Praia Ensolarada)</option>
           </select>
         </div>
 
@@ -421,7 +422,7 @@ GAME_HTML = """<!DOCTYPE html>
   }
 
   let gameState = "menu";
-  let chosenOpponent = "zombie";
+  let chosenOpponent = "street";
   let chosenSpeedKey = "easy";
   let schedule = [];
   let activeNotes = [];
@@ -437,11 +438,24 @@ GAME_HTML = """<!DOCTYPE html>
   let goodHits = 0;
   let missedNotes = 0;
 
-  let playerPose = { lane: "down", bounce: 0, flash: 0, sing: 0 };
-  let opponentPose = { lane: "up", bounce: 0, sing: 0 };
+  let playerPose = { lane: "down", anim: 0, flash: 0, sing: 0 };
+  let opponentPose = { lane: "up", anim: 0, sing: 0 };
   let currentTurnLabel = "Dueto";
   let animId = null;
   let audioCtx = null;
+
+  function getLaneMotion(lane, strength) {
+    if (lane === "left") {
+      return { dx: -17 * strength, dy: 2 * strength, tilt: -0.22 * strength, squashY: 1 };
+    }
+    if (lane === "down") {
+      return { dx: 0, dy: 13 * strength, tilt: 0.04 * strength, squashY: 1 - 0.17 * strength };
+    }
+    if (lane === "up") {
+      return { dx: 0, dy: -23 * strength, tilt: 0, squashY: 1 + 0.08 * strength };
+    }
+    return { dx: 17 * strength, dy: 2 * strength, tilt: 0.22 * strength, squashY: 1 };
+  }
 
   function formatClock(ms) {
     const totalSec = Math.max(0, Math.min(110, Math.floor(ms / 1000)));
@@ -496,8 +510,8 @@ GAME_HTML = """<!DOCTYPE html>
     pauseStartedAt = 0;
     grooveTime = 0;
     currentTurnLabel = "Vez do Oponente";
-    playerPose = { lane: "down", bounce: 0, flash: 0, sing: 0 };
-    opponentPose = { lane: "up", bounce: 0, sing: 0 };
+    playerPose = { lane: "down", anim: 0, flash: 0, sing: 0 };
+    opponentPose = { lane: "up", anim: 0, sing: 0 };
 
     gameState = "playing";
     startMenu.classList.add("hidden");
@@ -558,7 +572,7 @@ GAME_HTML = """<!DOCTYPE html>
   function handlePlayerArrow(lane) {
     if (gameState !== "playing") return;
     playerPose.lane = lane;
-    playerPose.bounce = 1;
+    playerPose.anim = 1;
     playerPose.flash = 1;
     playerPose.sing = 1;
 
@@ -628,10 +642,10 @@ GAME_HTML = """<!DOCTYPE html>
       }
     }
 
-    if (playerPose.bounce > 0) playerPose.bounce = Math.max(0, playerPose.bounce - 4.8 * dtSec);
+    if (playerPose.anim > 0) playerPose.anim = Math.max(0, playerPose.anim - 4.2 * dtSec);
     if (playerPose.flash > 0) playerPose.flash = Math.max(0, playerPose.flash - 5.2 * dtSec);
     if (playerPose.sing > 0) playerPose.sing = Math.max(0, playerPose.sing - 2.6 * dtSec);
-    if (opponentPose.bounce > 0) opponentPose.bounce = Math.max(0, opponentPose.bounce - 4.2 * dtSec);
+    if (opponentPose.anim > 0) opponentPose.anim = Math.max(0, opponentPose.anim - 3.8 * dtSec);
     if (opponentPose.sing > 0) opponentPose.sing = Math.max(0, opponentPose.sing - 2.6 * dtSec);
 
     for (const n of activeNotes) {
@@ -644,7 +658,7 @@ GAME_HTML = """<!DOCTYPE html>
             n.cpuSang = true;
             n.hit = true;
             opponentPose.lane = n.lane;
-            opponentPose.bounce = 1;
+            opponentPose.anim = 1;
             opponentPose.sing = 1;
             playTone(n.freq, false);
             effects.push({ x: n.x, y: TARGET_Y + 26, text: "♪", color: "#c084fc", alpha: 1 });
@@ -708,7 +722,7 @@ GAME_HTML = """<!DOCTYPE html>
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, W, H);
 
-      ctx.strokeStyle = "rgba(56, 189, 248, 0.16)";
+      ctx.strokeStyle = "rgba(56, 189, 248, 0.18)";
       ctx.lineWidth = 1.5;
       for (let x = 0; x <= W; x += 48) {
         ctx.beginPath();
@@ -723,85 +737,152 @@ GAME_HTML = """<!DOCTYPE html>
         ctx.stroke();
       }
 
-      ctx.fillStyle = "rgba(56, 189, 248, 0.08)";
+      ctx.fillStyle = "#082f49";
+      ctx.fillRect(28, H - 230, 52, 144);
+      ctx.fillRect(142, H - 195, 46, 109);
+      ctx.fillStyle = "#38bdf8";
+      ctx.fillRect(42, H - 205, 8, 18);
+      ctx.fillRect(158, H - 170, 8, 16);
+
+      ctx.fillStyle = "#162033";
+      ctx.fillRect(0, H - 86, W, 86);
+      ctx.strokeStyle = "#38bdf8";
+      ctx.lineWidth = 3;
       ctx.beginPath();
-      ctx.moveTo(115, 0);
-      ctx.lineTo(25, H);
-      ctx.lineTo(205, H);
-      ctx.closePath();
-      ctx.fill();
-    } else if (chosenOpponent === "ghost") {
+      ctx.moveTo(0, H - 86);
+      ctx.lineTo(W, H - 86);
+      ctx.stroke();
+    } else if (chosenOpponent === "forest") {
       const grad = ctx.createLinearGradient(0, 0, 0, H);
-      grad.addColorStop(0, "#120926");
-      grad.addColorStop(1, "#271447");
+      grad.addColorStop(0, "#07261d");
+      grad.addColorStop(1, "#14532d");
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, W, H);
 
-      ctx.fillStyle = "rgba(254, 249, 195, 0.14)";
+      ctx.fillStyle = "rgba(190, 242, 100, 0.16)";
       ctx.beginPath();
-      ctx.arc(115, 130, 56, 0, Math.PI * 2);
+      ctx.arc(115, 115, 58, 0, Math.PI * 2);
       ctx.fill();
 
-      ctx.fillStyle = "#fef9c3";
+      ctx.fillStyle = "#5c3a21";
+      ctx.fillRect(48, H - 185, 22, 99);
+      ctx.fillRect(152, H - 165, 18, 79);
+
+      ctx.fillStyle = "#16a34a";
       ctx.beginPath();
-      ctx.arc(115, 130, 38, 0, Math.PI * 2);
+      ctx.arc(59, H - 200, 36, 0, Math.PI * 2);
+      ctx.arc(161, H - 178, 30, 0, Math.PI * 2);
       ctx.fill();
+
+      ctx.fillStyle = "#22c55e";
+      ctx.beginPath();
+      ctx.arc(48, H - 192, 24, 0, Math.PI * 2);
+      ctx.arc(70, H - 192, 24, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = "#15803d";
+      ctx.fillRect(0, H - 86, W, 86);
+      ctx.strokeStyle = "#4ade80";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(0, H - 86);
+      ctx.lineTo(W, H - 86);
+      ctx.stroke();
+    } else if (chosenOpponent === "beach") {
+      const grad = ctx.createLinearGradient(0, 0, 0, H);
+      grad.addColorStop(0, "#0284c7");
+      grad.addColorStop(0.58, "#7dd3fc");
+      grad.addColorStop(0.62, "#0ea5e9");
+      grad.addColorStop(1, "#38bdf8");
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, W, H);
+
+      ctx.fillStyle = "#fde047";
+      ctx.beginPath();
+      ctx.arc(105, 95, 34, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.55)";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(0, H - 115);
+      ctx.quadraticCurveTo(60, H - 124, 120, H - 115);
+      ctx.quadraticCurveTo(180, H - 106, 230, H - 115);
+      ctx.stroke();
+
+      ctx.fillStyle = "#fde68a";
+      ctx.fillRect(0, H - 86, W, 86);
+      ctx.strokeStyle = "#f59e0b";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(0, H - 86);
+      ctx.lineTo(W, H - 86);
+      ctx.stroke();
     } else {
       const grad = ctx.createLinearGradient(0, 0, 0, H);
-      grad.addColorStop(0, "#08140f");
-      grad.addColorStop(1, "#13291e");
+      grad.addColorStop(0, "#1e1b4b");
+      grad.addColorStop(1, "#312e81");
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, W, H);
 
-      ctx.fillStyle = "#0b1a14";
-      ctx.beginPath();
-      ctx.roundRect(35, H - 150, 44, 65, [18, 18, 0, 0]);
-      ctx.roundRect(145, H - 135, 38, 50, [14, 14, 0, 0]);
-      ctx.fill();
-    }
+      ctx.fillStyle = "#1e293b";
+      ctx.fillRect(24, H - 225, 58, 139);
+      ctx.fillRect(92, H - 180, 48, 94);
+      ctx.fillRect(150, H - 210, 52, 124);
 
-    ctx.fillStyle = "#181d2c";
-    ctx.fillRect(0, H - 86, W, 86);
-    ctx.strokeStyle = "#475569";
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.moveTo(0, H - 86);
-    ctx.lineTo(W, H - 86);
-    ctx.stroke();
+      ctx.fillStyle = "#facc15";
+      ctx.fillRect(36, H - 202, 10, 12);
+      ctx.fillRect(58, H - 202, 10, 12);
+      ctx.fillRect(162, H - 185, 10, 12);
+
+      ctx.fillStyle = "#1f2937";
+      ctx.fillRect(0, H - 86, W, 86);
+      ctx.strokeStyle = "#facc15";
+      ctx.lineWidth = 3;
+      ctx.setLineDash([16, 12]);
+      ctx.beginPath();
+      ctx.moveTo(16, H - 43);
+      ctx.lineTo(210, H - 43);
+      ctx.moveTo(510, H - 43);
+      ctx.lineTo(704, H - 43);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
   }
 
   function drawCartoonOpponent(x, y) {
-    const hop = Math.sin(opponentPose.bounce * Math.PI) * 14 + Math.sin(grooveTime) * 2.5;
+    const pulse = Math.sin(opponentPose.anim * Math.PI);
+    const motion = getLaneMotion(opponentPose.lane, pulse);
+    const idleBob = Math.sin(grooveTime) * 2.5;
     const isSinging = opponentPose.sing > 0.15;
-    const armSwing = Math.sin(grooveTime + 1.1) * 5;
+    const armSwing = Math.sin(grooveTime + 1.1) * 5 + (opponentPose.lane === "up" ? -8 * pulse : 0);
 
     ctx.save();
-    ctx.translate(x, y - hop);
-
-    // Sombra cartunesca
-    ctx.fillStyle = "rgba(0, 0, 0, 0.5)";
+    ctx.fillStyle = "rgba(0, 0, 0, 0.45)";
     ctx.beginPath();
-    ctx.ellipse(0, 42 + hop, 32, 8, 0, 0, Math.PI * 2);
+    ctx.ellipse(x + motion.dx * 0.5, y + 42, 32, 8, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // Pernas com sapatos grandes de desenho animado
+    ctx.translate(x + motion.dx, y + motion.dy - idleBob);
+    ctx.rotate(motion.tilt);
+    ctx.scale(1, motion.squashY);
+
     ctx.strokeStyle = "#090d16";
     ctx.lineWidth = 4;
-    ctx.fillStyle = chosenOpponent === "robot" ? "#1e293b" : chosenOpponent === "ghost" ? "#3b0764" : "#1e1b4b";
+    ctx.fillStyle = chosenOpponent === "robot" ? "#1e293b" : chosenOpponent === "forest" ? "#78350f" : chosenOpponent === "beach" ? "#0369a1" : "#1e1b4b";
     ctx.beginPath();
     ctx.roundRect(-17, 16, 12, 18, 5);
     ctx.roundRect(5, 16, 12, 18, 5);
     ctx.fill();
     ctx.stroke();
 
-    ctx.fillStyle = chosenOpponent === "robot" ? "#38bdf8" : chosenOpponent === "ghost" ? "#facc15" : "#ec4899";
+    ctx.fillStyle = chosenOpponent === "robot" ? "#38bdf8" : chosenOpponent === "forest" ? "#a3e635" : chosenOpponent === "beach" ? "#fb923c" : "#ec4899";
     ctx.beginPath();
     ctx.ellipse(-11, 35, 11, 6.5, 0, 0, Math.PI * 2);
     ctx.ellipse(11, 35, 11, 6.5, 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
 
-    // Braço esquerdo livre balançando
     ctx.strokeStyle = "#090d16";
     ctx.lineWidth = 8;
     ctx.lineCap = "round";
@@ -810,7 +891,7 @@ GAME_HTML = """<!DOCTYPE html>
     ctx.lineTo(-32, 6 + armSwing);
     ctx.stroke();
 
-    ctx.strokeStyle = chosenOpponent === "robot" ? "#0284c7" : chosenOpponent === "ghost" ? "#7e22ce" : "#15803d";
+    ctx.strokeStyle = chosenOpponent === "robot" ? "#0284c7" : chosenOpponent === "forest" ? "#15803d" : chosenOpponent === "beach" ? "#f97316" : "#7e22ce";
     ctx.lineWidth = 4.5;
     ctx.beginPath();
     ctx.moveTo(-20, -6);
@@ -818,7 +899,6 @@ GAME_HTML = """<!DOCTYPE html>
     ctx.stroke();
 
     if (chosenOpponent === "robot") {
-      // Jaqueta cyber-pop com ombreiras e peitoral brilhante
       ctx.fillStyle = "#0284c7";
       ctx.strokeStyle = "#090d16";
       ctx.lineWidth = 4;
@@ -833,13 +913,11 @@ GAME_HTML = """<!DOCTYPE html>
       ctx.fill();
       ctx.stroke();
 
-      // Botão estrela no peito
       ctx.fillStyle = "#facc15";
       ctx.beginPath();
       ctx.arc(0, 2, 5, 0, Math.PI * 2);
       ctx.fill();
 
-      // Antena com mola e lâmpada
       ctx.strokeStyle = "#090d16";
       ctx.lineWidth = 4;
       ctx.beginPath();
@@ -852,7 +930,6 @@ GAME_HTML = """<!DOCTYPE html>
       ctx.fill();
       ctx.stroke();
 
-      // Cabeça grande estilo toon
       ctx.fillStyle = "#f1f5f9";
       ctx.strokeStyle = "#090d16";
       ctx.lineWidth = 4;
@@ -861,7 +938,6 @@ GAME_HTML = """<!DOCTYPE html>
       ctx.fill();
       ctx.stroke();
 
-      // Visor cartunesco com olhos brilhantes
       ctx.fillStyle = "#0f172a";
       ctx.beginPath();
       ctx.roundRect(-16, -44, 32, 16, 7);
@@ -872,8 +948,417 @@ GAME_HTML = """<!DOCTYPE html>
       ctx.arc(-7, -36, 5.2, 0, Math.PI * 2);
       ctx.arc(7, -36, 5.2, 0, Math.PI * 2);
       ctx.fill();
+    } else if (chosenOpponent === "forest") {
+      ctx.fillStyle = "#15803d";
+      ctx.strokeStyle = "#090d16";
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.roundRect(-24, -15, 48, 36, 12);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = "#bef264";
+      ctx.beginPath();
+      ctx.arc(0, 2, 7, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = "#86efac";
+      ctx.strokeStyle = "#090d16";
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.arc(0, -34, 20, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = "#22c55e";
+      ctx.beginPath();
+      ctx.ellipse(6, -55, 11, 5.5, -0.35, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
 
       ctx.fillStyle = "#ffffff";
       ctx.beginPath();
-      ctx.arc(-8.5, -38, 1.8, 0, Math.PI * 2);
-      ctx.arc(5.5, -38, 1.8, 0, Math.PI *
+      ctx.arc(-6, -35, 5.8, 0, Math.PI * 2);
+      ctx.arc(7, -35, 5.8, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = "#090d16";
+      ctx.beginPath();
+      ctx.arc(-5, -35, 2.7, 0, Math.PI * 2);
+      ctx.arc(8, -35, 2.7, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = "#14532d";
+      ctx.beginPath();
+      ctx.ellipse(1, -22, isSinging ? 6.5 : 4.5, isSinging ? 7 : 3, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    } else if (chosenOpponent === "beach") {
+      ctx.fillStyle = "#f97316";
+      ctx.strokeStyle = "#090d16";
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.roundRect(-24, -15, 48, 36, 12);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = "#fef08a";
+      ctx.fillRect(-6, -13, 12, 33);
+
+      ctx.fillStyle = "#fed7aa";
+      ctx.strokeStyle = "#090d16";
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.arc(0, -34, 20, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = "#facc15";
+      ctx.beginPath();
+      ctx.roundRect(-24, -50, 48, 7, 3);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      ctx.arc(-6, -34, 5.8, 0, Math.PI * 2);
+      ctx.arc(7, -34, 5.8, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = "#090d16";
+      ctx.beginPath();
+      ctx.arc(-5, -34, 2.7, 0, Math.PI * 2);
+      ctx.arc(8, -34, 2.7, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = "#7c2d12";
+      ctx.beginPath();
+      ctx.ellipse(1, -21, isSinging ? 6.5 : 4.5, isSinging ? 7 : 3, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    } else {
+      ctx.fillStyle = "#7e22ce";
+      ctx.strokeStyle = "#090d16";
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.roundRect(-24, -15, 48, 36, 12);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = "#facc15";
+      ctx.fillRect(-6, -13, 12, 33);
+
+      ctx.fillStyle = "#e9d5ff";
+      ctx.strokeStyle = "#090d16";
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.arc(0, -34, 20, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = "#ec4899";
+      ctx.beginPath();
+      ctx.moveTo(-9, -52);
+      ctx.lineTo(0, -72);
+      ctx.lineTo(10, -52);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      ctx.arc(-6, -35, 5.8, 0, Math.PI * 2);
+      ctx.arc(7, -35, 5.8, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = "#090d16";
+      ctx.beginPath();
+      ctx.arc(-5, -35, 2.7, 0, Math.PI * 2);
+      ctx.arc(8, -35, 2.7, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = "#4c0519";
+      ctx.beginPath();
+      ctx.ellipse(1, -22, isSinging ? 6.5 : 4.5, isSinging ? 7 : 3, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    ctx.strokeStyle = "#090d16";
+    ctx.lineWidth = 8;
+    ctx.beginPath();
+    ctx.moveTo(21, -5);
+    ctx.lineTo(31, -18 - armSwing * 0.5);
+    ctx.stroke();
+
+    ctx.fillStyle = "#475569";
+    ctx.strokeStyle = "#090d16";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(33, -21 - armSwing * 0.5, 7, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.font = "bold 12px Arial";
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#e2e8f0";
+    ctx.fillText("OPONENTE", 0, 58);
+    ctx.restore();
+  }
+
+  function drawCartoonPlayer(x, y) {
+    const pulse = Math.sin(playerPose.anim * Math.PI);
+    const motion = getLaneMotion(playerPose.lane, pulse);
+    const idleBob = Math.sin(grooveTime + 0.6) * 2.5;
+    const isSinging = playerPose.sing > 0.15;
+    const armSwing = Math.sin(grooveTime) * 5 + (playerPose.lane === "up" ? -8 * pulse : 0);
+
+    ctx.save();
+    ctx.fillStyle = "rgba(0, 0, 0, 0.45)";
+    ctx.beginPath();
+    ctx.ellipse(x + motion.dx * 0.5, y + 42, 32, 8, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.translate(x + motion.dx, y + motion.dy - idleBob);
+    ctx.rotate(motion.tilt);
+    ctx.scale(1, motion.squashY);
+
+    ctx.strokeStyle = "#090d16";
+    ctx.lineWidth = 4;
+    ctx.fillStyle = "#1d4ed8";
+    ctx.beginPath();
+    ctx.roundRect(-17, 16, 12, 18, 5);
+    ctx.roundRect(5, 16, 12, 18, 5);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = "#facc15";
+    ctx.beginPath();
+    ctx.ellipse(-11, 35, 11.5, 6.5, 0, 0, Math.PI * 2);
+    ctx.ellipse(11, 35, 11.5, 6.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.strokeStyle = "#090d16";
+    ctx.lineWidth = 8;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(20, -6);
+    ctx.lineTo(32, 6 + armSwing);
+    ctx.stroke();
+
+    ctx.strokeStyle = "#ef4444";
+    ctx.lineWidth = 4.5;
+    ctx.beginPath();
+    ctx.moveTo(20, -6);
+    ctx.lineTo(32, 6 + armSwing);
+    ctx.stroke();
+
+    ctx.fillStyle = "#ef4444";
+    ctx.strokeStyle = "#090d16";
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.roundRect(-24, -15, 48, 36, 12);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = "#facc15";
+    ctx.beginPath();
+    ctx.roundRect(-7, -13, 14, 33, 4);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = "#fed7aa";
+    ctx.strokeStyle = "#090d16";
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.arc(0, -34, 20, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = "rgba(251, 113, 133, 0.45)";
+    ctx.beginPath();
+    ctx.ellipse(-12, -28, 4.5, 2.8, 0, 0, Math.PI * 2);
+    ctx.ellipse(11, -28, 4.5, 2.8, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = "#1e293b";
+    ctx.beginPath();
+    ctx.arc(0, -37, 20.5, Math.PI * 1.02, Math.PI * 1.98);
+    ctx.lineTo(14, -42);
+    ctx.lineTo(4, -36);
+    ctx.lineTo(-5, -43);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.strokeStyle = "#38bdf8";
+    ctx.lineWidth = 4.5;
+    ctx.beginPath();
+    ctx.arc(0, -34, 22.5, Math.PI * 1.05, Math.PI * 1.95);
+    ctx.stroke();
+
+    ctx.fillStyle = "#0284c7";
+    ctx.strokeStyle = "#090d16";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.roundRect(-27, -41, 8, 15, 4);
+    ctx.roundRect(19, -41, 8, 15, 4);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = "#ffffff";
+    ctx.strokeStyle = "#090d16";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(-7, -34, 6, 0, Math.PI * 2);
+    ctx.arc(6, -34, 6, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = "#090d16";
+    ctx.beginPath();
+    ctx.arc(-6, -34, 2.8, 0, Math.PI * 2);
+    ctx.arc(7, -34, 2.8, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = "#7f1d1d";
+    ctx.strokeStyle = "#090d16";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.ellipse(-1, -21, isSinging ? 6.5 : 4.5, isSinging ? 7 : 2.8, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.strokeStyle = "#090d16";
+    ctx.lineWidth = 8;
+    ctx.beginPath();
+    ctx.moveTo(-21, -5);
+    ctx.lineTo(-31, -18 - armSwing * 0.5);
+    ctx.stroke();
+
+    ctx.fillStyle = "#475569";
+    ctx.strokeStyle = "#090d16";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(-33, -21 - armSwing * 0.5, 7, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.font = "bold 12px Arial";
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#4ade80";
+    ctx.fillText("VOCÊ (SETINHAS)", 0, 58);
+    ctx.restore();
+  }
+
+  function draw() {
+    drawOpponentBackground();
+
+    ctx.fillStyle = "rgba(11, 15, 25, 0.88)";
+    ctx.fillRect(TRACK_X, 0, TRACK_W, H);
+    ctx.strokeStyle = "rgba(148, 163, 184, 0.25)";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(TRACK_X, 0, TRACK_W, H);
+
+    LANES.forEach((lane, idx) => {
+      const lx = TRACK_X + idx * LANE_W;
+      const cx = lx + LANE_W / 2;
+
+      ctx.strokeStyle = "rgba(148, 163, 184, 0.14)";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(lx, 0);
+      ctx.lineTo(lx, H);
+      ctx.stroke();
+
+      if (playerPose.lane === lane && playerPose.flash > 0) {
+        ctx.fillStyle = `rgba(255, 255, 255, ${(playerPose.flash * 0.18).toFixed(3)})`;
+        ctx.fillRect(lx, 0, LANE_W, H);
+      }
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(cx, TARGET_Y, 24, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(15, 23, 42, 0.9)";
+      ctx.fill();
+      ctx.lineWidth = 2.5;
+      ctx.strokeStyle = COLORS[lane];
+      ctx.stroke();
+      ctx.restore();
+
+      drawArrowShape(cx, TARGET_Y, 13, lane, "rgba(15, 23, 42, 0.92)", COLORS[lane]);
+    });
+
+    ctx.save();
+    ctx.strokeStyle = "#f8fafc";
+    ctx.lineWidth = 2;
+    ctx.setLineDash([7, 5]);
+    ctx.beginPath();
+    ctx.moveTo(TRACK_X, TARGET_Y);
+    ctx.lineTo(TRACK_X + TRACK_W, TARGET_Y);
+    ctx.stroke();
+    ctx.restore();
+
+    for (const n of activeNotes) {
+      const col = n.singer === "player" ? COLORS[n.lane] : "#c084fc";
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(n.x, n.y, 23, 0, Math.PI * 2);
+      ctx.fillStyle = n.singer === "player" ? "rgba(255, 255, 255, 0.96)" : "rgba(30, 20, 55, 0.92)";
+      ctx.fill();
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = col;
+      ctx.stroke();
+      ctx.restore();
+
+      drawArrowShape(
+        n.x,
+        n.y,
+        13,
+        n.lane,
+        col,
+        n.singer === "player" ? "#0f172a" : "#f8fafc"
+      );
+    }
+
+    for (const fx of effects) {
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, fx.alpha);
+      ctx.font = "bold 14px Arial";
+      ctx.textAlign = "center";
+      ctx.fillStyle = fx.color;
+      ctx.fillText(fx.text, fx.x, fx.y);
+      ctx.restore();
+    }
+
+    drawCartoonOpponent(115, H - 128);
+    drawCartoonPlayer(W - 115, H - 128);
+  }
+
+  function loop(now) {
+    const dtSec = Math.min(0.05, Math.max(0.001, (now - lastFrameTime) / 1000));
+    lastFrameTime = now;
+
+    update(now, dtSec);
+    draw();
+
+    if (gameState === "playing") {
+      animId = requestAnimationFrame(loop);
+    }
+  }
+
+  startBtn.addEventListener("click", startGame);
+  pauseBtn.addEventListener("click", pauseGame);
+  resumeBtn.addEventListener("click", resumeGame);
+  chooseOpponentBtn.addEventListener("click", returnToMenu);
+  pauseRestartBtn.addEventListener("click", startGame);
+  restartBtn.addEventListener("click", returnToMenu);
+  updateHUD();
+  draw();
+</script>
+</body>
+</html>
+"""
+
+components.html(GAME_HTML, height=640, scrolling=False)
