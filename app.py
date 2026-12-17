@@ -538,4 +538,4 @@ GAME_HTML = """
 </html>
 """
 
-components.html(GAME_HTML, height=680, scrolling=False
+components.html(GAME_HTML, height=680, scrolling=False)
